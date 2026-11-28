@@ -75,6 +75,8 @@ a { color: #1DB954; }
 .project-info strong { display: block; font-size: 16px; }
 .project-info small { display: block; color: #aaa; font-size: 13px; margin-top: 4px; }
 .project-arrow { flex-shrink: 0; color: #aaa; font-size: 26px; }
+.unresolved { color: #F0A44B; } .failed { color: #ff7777; }
+#retry-query { width:100%; padding:12px; background:#121212; color:white; border:1px solid #666; border-radius:8px; font:inherit; }
 </style>
 </head>
 <body>
@@ -120,10 +122,11 @@ Loud Places — Jamie xx"></textarea>
 <dialog id="picker" aria-labelledby="picker-title" aria-describedby="picker-query">
   <h2 id="picker-title">Choose your track</h2>
   <p id="picker-query"></p>
+  <div id="retry-search" hidden><label for="retry-query">Search terms</label><input id="retry-query"><button id="retry-run" class="secondary">Search again</button><p id="retry-status" role="status"></p></div>
   <div id="options" role="radiogroup" aria-label="Potential tracks"></div>
-  <div id="picker-actions">
+  <button id="retry-more" class="secondary" hidden>Load more results</button><div id="picker-actions">
     <button id="pick-add" disabled>Confirm &amp; continue</button>
-    <button id="pick-skip" class="secondary">Skip this song</button>
+    <button id="pick-skip" class="secondary">No correct match — save for later</button>
   </div>
 </dialog>
 
@@ -327,14 +330,23 @@ function scoreTrack(track, title, artist) {
   return tokens.some(x => x.length > 2 && other.includes(x)) ? 50 : 20;
 }
 
-function chooseTrack(line, tracks, progress) {
+function chooseTrack(line, tracks, progress, expanded = false) {
   return new Promise(resolve => {
     const dialog = $("picker"), options = $("options"), add = $("pick-add"), skip = $("pick-skip");
     let selected = null;
     $("picker-query").textContent = progress + " · " + line;
     options.replaceChildren();
     add.disabled = true;
+    const searchBox = $("retry-search"), more = $("retry-more"), run = $("retry-run"), queryInput = $("retry-query"), feedback = $("retry-status");
+    let offset = 0, query = "", busy = false, closed = false, hasMore = false;
+    const seenTracks = new Set();
+    searchBox.hidden = !expanded; more.hidden = true;
+    queryInput.value = line.replace(/\s+[—–]\s+/g," ");
+    feedback.textContent = "";
+    function renderTracks(tracks) {
     for (const track of tracks) {
+      if (seenTracks.has(track.uri)) continue;
+      seenTracks.add(track.uri);
       const label = document.createElement("label");
       const radio = document.createElement("input");
       radio.type = "radio";
@@ -366,16 +378,41 @@ function chooseTrack(line, tracks, progress) {
       label.append(info);
       options.append(label);
     }
+    }
+    async function search(reset) {
+      if (busy || closed) return;
+      if (reset) {
+        query = queryInput.value.trim();
+        if (!query) { feedback.textContent = "Enter search terms."; return; }
+        offset = 0; seenTracks.clear(); options.replaceChildren(); selected = null; add.disabled = true;
+      }
+      busy = true; run.disabled = more.disabled = true; feedback.textContent = "Searching…";
+      try {
+        for (let i=0; i<(reset?2:1); i++) {
+          const data = await api("search?type=track&limit=10&offset="+offset+"&q="+encodeURIComponent(query));
+          if (closed) return;
+          renderTracks((data.tracks?.items || []).filter(t=>t?.uri && t.artists && t.is_playable !== false));
+          offset += 10; hasMore = Boolean(data.tracks?.next) && offset <= 1000;
+          if (!hasMore) break;
+        }
+        feedback.textContent = seenTracks.size + " candidates found" + (hasMore ? "" : " · End of results");
+      } catch(e) { if (!closed) feedback.textContent = "Search failed: "+e.message; }
+      finally { if (!closed) { busy=false; run.disabled=more.disabled=false; more.hidden=!hasMore; } }
+    }
+    renderTracks(tracks);
+    run.onclick = ()=>search(true); more.onclick = ()=>search(false);
     let choice = null;
     add.onclick = () => { if (selected) { choice = selected; dialog.close(); } };
     skip.onclick = () => dialog.close();
     dialog.addEventListener("close", () => {
+      closed = true; run.onclick = more.onclick = null; searchBox.hidden = more.hidden = true;
       add.onclick = null;
       skip.onclick = null;
       options.replaceChildren();
       resolve(choice);
     }, {once: true});
     dialog.showModal();
+    if (expanded) { run.disabled = more.disabled = false; search(true); }
   });
 }
 
@@ -444,7 +481,9 @@ function confirmBatch(rows) {
     panelButton(panel, "Cancel batch", () => finish(false), true);
   });
 }
+let retryMode = false;
 function resetBatch(lines = []) {
+  retryMode = false;
   $("batch-result").hidden = true;
   $("batch-result").replaceChildren();
   $("songs").value = lines.join("\n");
@@ -465,6 +504,7 @@ async function addQueue() {
   if (!lines.length) { log("Paste your song list first."); return; }
   batchActive = true;
   const sessionProject = activeProject;
+  const expanded = retryMode; retryMode = false;
   $("home-back").disabled = true;
   $("project-context").hidden = true;
   $("project-history").hidden = true;
@@ -481,7 +521,7 @@ async function addQueue() {
       const r = rows[i];
       $("status").textContent = "Analyzing " + (i+1) + " of " + rows.length + "…\n" + r.line;
       try {
-        const match = await findTrack(r.line);
+        const match = expanded ? (directTrack(r.line) || {choices:[]}) : await findTrack(r.line);
         if (match?.choices) { r.choices = match.choices; r.state = "review"; }
         else if (match) { r.track = match; r.state = "ready"; }
         else r.state = "not found";
@@ -491,8 +531,8 @@ async function addQueue() {
     $("status").textContent = review.length ? "Analysis complete. Review " + review.length + " uncertain matches." : "Analysis complete.";
     for (let i = 0; i < review.length; i++) {
       const r = review[i];
-      r.track = await chooseTrack(r.line, r.choices, "Match " + (i+1) + " of " + review.length);
-      r.state = r.track ? "ready" : "skipped";
+      r.track = await chooseTrack(r.line, r.choices, "Match " + (i+1) + " of " + review.length, expanded);
+      r.state = r.track ? "ready" : "unresolved";
     }
     for (const r of rows.filter(r => r.state === "ready")) {
       if (seen.has(r.track.uri)) r.state = "duplicate";
@@ -500,7 +540,7 @@ async function addQueue() {
     }
     const ready = rows.filter(r => r.state === "ready");
     if (ready.length && review.length && !(await confirmBatch(ready))) {
-      for (const r of ready) r.state = "skipped";
+      for (const r of ready) r.state = "cancelled";
     } else if (ready.length) {
       $("status").textContent = "Checking Spotify playback…";
       const devices = await api("me/player/devices");
@@ -521,10 +561,20 @@ async function addQueue() {
   $("status").textContent = "";
   const count = state => rows.filter(r => r.state === state).length;
   const added = count("added");
-  const panel = showPanel(added === rows.length ? "Queue complete!" : "Batch finished", added + " added · " + count("skipped") + " skipped · " + count("not found") + " not found · " + count("failed") + " failed · " + count("duplicate") + " duplicates omitted", rows.map(r => r.state + ": " + (r.track ? trackLabel(r.track) : r.line) + (r.error ? " (" + r.error + ")" : "")));
+  const unresolved = rows.filter(r=>isUnresolved(r.state));
+  const panel = showPanel(added === rows.length ? "Queue complete!" : "Batch finished", added+" added · "+unresolved.length+" unresolved · "+count("failed")+" failed · "+count("duplicate")+" duplicates · "+count("cancelled")+" cancelled", []);
+  for (const r of rows) {
+    const entry = element("p",stateLabel(r.state)+": "+(r.track?trackLabel(r.track):r.line)+(r.error?" ("+r.error+")":""),panel);
+    if (isUnresolved(r.state)) entry.className="unresolved";
+    if (r.state==="failed") entry.className="failed";
+  }
   recordSession(sessionProject, rows);
-  const retry = rows.filter(r => ["failed","not found"].includes(r.state)).map(r => r.line);
-  if (retry.length) panelButton(panel, "Review unsuccessful songs", () => resetBatch(retry), true);
+  if (unresolved.length) {
+    panelButton(panel,"Copy unresolved recommendations",()=>copyLines(unresolved.map(r=>r.line)),true);
+    panelButton(panel,"Retry unresolved tracks",()=>startRetry(unresolved.map(r=>r.line)),true);
+  }
+  const retry = rows.filter(r=>["failed","cancelled"].includes(r.state)).map(r=>r.line);
+  if (retry.length) panelButton(panel,"Retry failed or cancelled songs",()=>resetBatch(retry),true);
   panelButton(panel, "Start a new batch", () => resetBatch());
   panelButton(panel, "Back to projects", () => { resetBatch(); showHome(); }, true);
 }
@@ -589,6 +639,26 @@ function openForm(kind, edit = false) {
   $("project-direction").value = p?.direction || "";
   $("project-link").value = p?.link || "";
 }
+function isUnresolved(state) { return ["unresolved","not found","skipped"].includes(state); }
+function stateLabel(state) { return isUnresolved(state) ? "Unresolved" : state; }
+function outstanding(sessions) {
+  const pending = new Map();
+  for (const session of sessions) for (const row of session.rows) {
+    const key = row.line.trim().toLowerCase();
+    if (isUnresolved(row.state)) pending.set(key,row.line);
+    else if (["added","duplicate"].includes(row.state)) pending.delete(key);
+  }
+  return [...pending.values()];
+}
+async function copyLines(lines) {
+  try { await navigator.clipboard.writeText(lines.join("\n")); notice("Recommendations copied."); }
+  catch { notice("Clipboard unavailable. Select and copy the text manually."); }
+}
+function startRetry(lines) {
+  resetBatch(lines); retryMode = true;
+  if (spotifyConnected) addQueue();
+  else notice("Connect Spotify, then select Add all to Spotify queue to retry.");
+}
 function renderProject() {
   const context = $("project-context"), history = $("project-history");
   context.replaceChildren(); history.replaceChildren();
@@ -597,13 +667,24 @@ function renderProject() {
   element("h2",p.name,context); element("p",p.direction,context);
   if (p.link) { const a = element("a","Open Spotify playlist",context); a.href = p.link; a.target = "_blank"; a.rel = "noopener noreferrer"; }
   panelButton(context,"Edit project",()=>openForm(p.kind,true),true);
+  const pending = outstanding(p.sessions);
+  if (pending.length) {
+    const details = document.createElement("details"); history.append(details);
+    element("summary","Unresolved recommendations ("+pending.length+")",details).className="unresolved";
+    for (const line of pending) {
+      element("p",line,details).className="unresolved";
+      panelButton(details,"Retry this track",()=>startRetry([line]),true);
+    }
+    panelButton(details,"Retry all unresolved tracks",()=>startRetry(pending),true);
+    panelButton(details,"Copy unresolved tracks",()=>copyLines(pending),true);
+  }
   element("h3","Discovery history",history);
   if (!p.sessions.length) element("p","Paste recommendations below to record your first session.",history);
   for (const session of [...p.sessions].reverse()) {
     const details = document.createElement("details"); history.append(details);
     element("summary",new Date(session.date).toLocaleString()+" · "+session.rows.length+" recommendations",details);
     const ul = document.createElement("ul"); details.append(ul);
-    for (const row of session.rows) element("li",row.line+" — "+row.state,ul);
+    for (const row of session.rows) { const li=element("li",row.line+" — "+stateLabel(row.state),ul); if(isUnresolved(row.state)) li.className="unresolved"; }
   }
   if (p.sessions.length) panelButton(history,"Copy previous recommendations",async()=>{
     try { await navigator.clipboard.writeText([...new Set(p.sessions.flatMap(s=>s.rows.map(r=>r.line)))].join("\n")); notice("Previous recommendations copied."); }
