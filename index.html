@@ -79,6 +79,7 @@ a { color: #1DB954; }
 #retry-query { width:100%; padding:12px; background:#121212; color:white; border:1px solid #666; border-radius:8px; font:inherit; }
 .utility-link { display:flex; justify-content:space-between; align-items:center; background:transparent; color:#aaa; font:14px system-ui,sans-serif; padding:8px 4px; min-height:44px; border-radius:0; margin-top:16px; text-align:left; }
 .utility-link:focus-visible { outline:2px solid #1DB954; }
+.recommendation-actions { display:flex; gap:8px; } .recommendation-actions button { flex:1; margin-top:0; padding:10px; font-size:14px; min-height:44px; }
 </style>
 </head>
 <body>
@@ -651,7 +652,7 @@ function validateBackup(data) {
     const sessions = p.sessions.map(s=>{
       if (!s || typeof s.date !== "string" || !Number.isFinite(Date.parse(s.date)) || !Array.isArray(s.rows)) throw Error("Invalid discovery session.");
       return {date:s.date,rows:s.rows.map(r=>{
-        if (!r || typeof r.line !== "string" || !r.line.trim() || !["added","skipped","not found","unresolved","failed","duplicate","cancelled"].includes(r.state)) throw Error("Invalid recommendation.");
+        if (!r || typeof r.line !== "string" || !r.line.trim() || !["added","skipped","not found","unresolved","failed","duplicate","cancelled","dismissed","restored"].includes(r.state)) throw Error("Invalid recommendation.");
         return {line:r.line,state:r.state};
       })};
     });
@@ -708,14 +709,31 @@ function openForm(kind, edit = false) {
 }
 function isUnresolved(state) { return ["unresolved","not found","skipped"].includes(state); }
 function stateLabel(state) { return isUnresolved(state) ? "Unresolved" : state; }
-function outstanding(sessions) {
-  const pending = new Map();
+function recommendationBacklog(sessions) {
+  const pending = new Map(), dismissed = new Map();
   for (const session of sessions) for (const row of session.rows) {
     const key = row.line.trim().toLowerCase();
-    if (isUnresolved(row.state)) pending.set(key,row.line);
-    else if (["added","duplicate"].includes(row.state)) pending.delete(key);
+    if (row.state === "dismissed") { pending.delete(key); dismissed.set(key,row.line); }
+    else if (row.state === "restored") { dismissed.delete(key); pending.set(key,row.line); }
+    else if (isUnresolved(row.state) && !dismissed.has(key)) pending.set(key,row.line);
+    else if (["added","duplicate"].includes(row.state)) { pending.delete(key); dismissed.delete(key); }
   }
-  return [...pending.values()];
+  return {pending:[...pending.values()],dismissed:[...dismissed.values()]};
+}
+function outstanding(sessions) { return recommendationBacklog(sessions).pending; }
+function changeRecommendation(line,state) {
+  if (batchActive || !activeProject) return;
+  const p=projects.find(x=>x.id===activeProject);
+  if (!p) return;
+  const list=recommendationBacklog(p.sessions)[state==="dismissed"?"pending":"dismissed"];
+  if (!list.includes(line)) return;
+  const session={date:new Date().toISOString(),rows:[{line,state}]};
+  if (persist(projects.map(x=>x.id===p.id?{...x,sessions:[...x.sessions,session]}:x))) {
+    renderProject();
+    const section=$(state==="dismissed"?"unresolved-list":"dismissed-list");
+    if(section) section.open=true;
+    notice(state==="dismissed"?"Recommendation dismissed. You can restore it later.":"Recommendation restored to unresolved tracks.");
+  }
 }
 async function copyLines(lines) {
   try { await navigator.clipboard.writeText(lines.join("\n")); notice("Recommendations copied."); }
@@ -734,22 +752,33 @@ function renderProject() {
   element("h2",p.name,context); element("p",p.direction,context);
   if (p.link) { const a = element("a","Open Spotify playlist",context); a.href = p.link; a.target = "_blank"; a.rel = "noopener noreferrer"; }
   panelButton(context,"Edit project",()=>openForm(p.kind,true),true);
-  const pending = outstanding(p.sessions);
+  const {pending,dismissed} = recommendationBacklog(p.sessions);
   if (pending.length) {
     const details = document.createElement("details"); history.append(details);
+    details.id="unresolved-list";
     element("summary","Unresolved recommendations ("+pending.length+")",details).className="unresolved";
     for (const line of pending) {
       element("p",line,details).className="unresolved";
-      panelButton(details,"Retry this track",()=>startRetry([line]),true);
+      const actions=document.createElement("div"); actions.className="recommendation-actions"; details.append(actions);
+      panelButton(actions,"Retry",()=>startRetry([line]),true);
+      panelButton(actions,"Dismiss",()=>changeRecommendation(line,"dismissed"),true);
     }
     panelButton(details,"Retry all unresolved tracks",()=>startRetry(pending),true);
     panelButton(details,"Copy unresolved tracks",()=>copyLines(pending),true);
+  }
+  if (dismissed.length) {
+    const details=document.createElement("details"); details.id="dismissed-list"; history.append(details);
+    element("summary","Dismissed recommendations ("+dismissed.length+")",details);
+    for (const line of dismissed) {
+      element("p",line,details);
+      panelButton(details,"Restore to unresolved",()=>changeRecommendation(line,"restored"),true);
+    }
   }
   element("h3","Discovery history",history);
   if (!p.sessions.length) element("p","Paste recommendations below to record your first session.",history);
   for (const session of [...p.sessions].reverse()) {
     const details = document.createElement("details"); history.append(details);
-    element("summary",new Date(session.date).toLocaleString()+" · "+session.rows.length+" recommendations",details);
+    element("summary",new Date(session.date).toLocaleString()+" · "+session.rows.length+(session.rows.every(r=>["dismissed","restored"].includes(r.state))?" recommendation updates":" recommendations"),details);
     const ul = document.createElement("ul"); details.append(ul);
     for (const row of session.rows) { const li=element("li",row.line+" — "+stateLabel(row.state),ul); if(isUnresolved(row.state)) li.className="unresolved"; }
   }
