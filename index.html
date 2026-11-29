@@ -77,6 +77,8 @@ a { color: #1DB954; }
 .project-arrow { flex-shrink: 0; color: #aaa; font-size: 26px; }
 .unresolved { color: #F0A44B; } .failed { color: #ff7777; }
 #retry-query { width:100%; padding:12px; background:#121212; color:white; border:1px solid #666; border-radius:8px; font:inherit; }
+.utility-link { display:flex; justify-content:space-between; align-items:center; background:transparent; color:#aaa; font:14px system-ui,sans-serif; padding:8px 4px; min-height:44px; border-radius:0; margin-top:16px; text-align:left; }
+.utility-link:focus-visible { outline:2px solid #1DB954; }
 </style>
 </head>
 <body>
@@ -93,8 +95,17 @@ a { color: #1DB954; }
   <div class="project-card"><h2>Discover a mood</h2><p>Turn a feeling into a music collection.</p><button id="mood">Start mood project</button></div>
   <h2>Continue discovering</h2>
   <div id="project-list"></div>
-  <details class="project-card"><summary>Project backup &amp; transfer</summary><p>Transfer projects between devices or keep a backup. Spotify credentials are not included.</p><button id="export-projects" class="secondary">Export projects</button><button id="import-projects" class="secondary">Import projects</button><input id="backup-file" type="file" accept=".json,application/json" hidden></details>
+  
   <button id="standalone" class="secondary">Quick queue without a project</button>
+  <button id="backup-open" class="utility-link">Backup &amp; transfer <span aria-hidden="true">›</span></button>
+</section>
+<section id="backup-page" hidden>
+  <button id="backup-back" class="secondary">← All projects</button>
+  <h2>Backup &amp; transfer</h2>
+  <p>Keep a backup or transfer discovery projects between devices. Spotify credentials are not included.</p>
+  <button id="export-projects">Export projects</button>
+  <button id="import-projects" class="secondary">Import projects</button>
+  <input id="backup-file" type="file" accept=".json,application/json" hidden>
 </section>
 <form id="project-form" hidden>
   <h2 id="form-title"></h2>
@@ -607,6 +618,7 @@ function element(tag, value, parent) {
 function showHome() {
   if (batchActive) return;
   activeProject = null;
+  $("backup-page").hidden = true;
   $("workspace").hidden = true; $("project-form").hidden = true; $("home").hidden = false;
   const list = $("project-list"); list.replaceChildren();
   if (!projects.length) element("p","No projects yet.",list);
@@ -660,6 +672,8 @@ function mergeProjects(current,incoming) {
   }
   return [...merged.values()];
 }
+$("backup-open").onclick=()=>{ $("home").hidden=true; $("backup-page").hidden=false; notice(""); };
+$("backup-back").onclick=()=>{ notice(""); showHome(); };
 $("export-projects").onclick=()=>{
   if (!storageOK) { notice("Project storage unavailable."); return; }
   const blob=new Blob([JSON.stringify({format:"queue-assistant-backup",version:1,exportedAt:new Date().toISOString(),projects},null,2)],{type:"application/json"});
@@ -676,10 +690,10 @@ $("backup-file").onchange=async()=>{
     if (!storageOK) throw Error("Project storage unavailable; existing data has not been changed.");
     if (file.size>10*1024*1024) throw Error("Backup exceeds 10 MB.");
     const incoming=validateBackup(JSON.parse(await file.text()));
-    if (batchActive || $("home").hidden) throw Error("Return to the home screen before importing.");
+    if (batchActive || $("backup-page").hidden) throw Error("Return to Backup & transfer before importing.");
     const next=mergeProjects(projects,incoming);
     if (!confirm("Import "+incoming.length+" projects? Existing project details will be kept; discovery histories will be combined.")) return;
-    if (persist(next)) { showHome(); notice("Import complete. "+next.length+" projects available."); }
+    if (persist(next)) { notice("Import complete. "+next.length+" projects available. Return to All projects to view them."); }
   } catch(e) { notice("Import failed: "+e.message); }
 };
 function openForm(kind, edit = false) {
