@@ -93,6 +93,7 @@ a { color: #1DB954; }
   <div class="project-card"><h2>Discover a mood</h2><p>Turn a feeling into a music collection.</p><button id="mood">Start mood project</button></div>
   <h2>Continue discovering</h2>
   <div id="project-list"></div>
+  <details class="project-card"><summary>Project backup &amp; transfer</summary><p>Transfer projects between devices or keep a backup. Spotify credentials are not included.</p><button id="export-projects" class="secondary">Export projects</button><button id="import-projects" class="secondary">Import projects</button><input id="backup-file" type="file" accept=".json,application/json" hidden></details>
   <button id="standalone" class="secondary">Quick queue without a project</button>
 </section>
 <form id="project-form" hidden>
@@ -629,6 +630,58 @@ function showHome() {
     list.append(row);
   }
 }
+function validateBackup(data) {
+  if (data?.format !== "queue-assistant-backup" || data.version !== 1 || !Array.isArray(data.projects)) throw Error("Unsupported backup format.");
+  const ids = new Set();
+  return data.projects.map(p=>{
+    if (!p || typeof p.id !== "string" || !p.id || ids.has(p.id) || typeof p.name !== "string" || !p.name.trim() || typeof p.direction !== "string" || !["playlist","mood"].includes(p.kind) || typeof p.link !== "string" || (p.link && !/^https:\/\/open\.spotify\.com\/(?:intl-[a-z-]+\/)?playlist\/[A-Za-z0-9]{22}(?:[?#][^\s]*)?$/i.test(p.link)) || !Array.isArray(p.sessions)) throw Error("Invalid project in backup.");
+    ids.add(p.id);
+    const sessions = p.sessions.map(s=>{
+      if (!s || typeof s.date !== "string" || !Number.isFinite(Date.parse(s.date)) || !Array.isArray(s.rows)) throw Error("Invalid discovery session.");
+      return {date:s.date,rows:s.rows.map(r=>{
+        if (!r || typeof r.line !== "string" || !r.line.trim() || !["added","skipped","not found","unresolved","failed","duplicate","cancelled"].includes(r.state)) throw Error("Invalid recommendation.");
+        return {line:r.line,state:r.state};
+      })};
+    });
+    return {id:p.id,name:p.name,direction:p.direction,link:p.link,kind:p.kind,sessions};
+  });
+}
+function mergeProjects(current,incoming) {
+  const merged = new Map(current.map(p=>[p.id,p]));
+  for (const p of incoming) {
+    const existing=merged.get(p.id);
+    if (!existing) { merged.set(p.id,p); continue; }
+    const sessions=new Map();
+    for (const s of [...existing.sessions,...p.sessions]) {
+      const key=JSON.stringify([s.date,s.rows.map(r=>[r.line,r.state])]);
+      sessions.set(key,s);
+    }
+    merged.set(p.id,{...existing,sessions:[...sessions.values()].sort((a,b)=>Date.parse(a.date)-Date.parse(b.date))});
+  }
+  return [...merged.values()];
+}
+$("export-projects").onclick=()=>{
+  if (!storageOK) { notice("Project storage unavailable."); return; }
+  const blob=new Blob([JSON.stringify({format:"queue-assistant-backup",version:1,exportedAt:new Date().toISOString(),projects},null,2)],{type:"application/json"});
+  const url=URL.createObjectURL(blob), a=document.createElement("a");
+  a.href=url; a.download="queue-assistant-"+new Date().toISOString().slice(0,10)+".json";
+  document.body.append(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),30000);
+  notice("Backup prepared for "+projects.length+" projects. Check your downloads.");
+};
+$("import-projects").onclick=()=>$("backup-file").click();
+$("backup-file").onchange=async()=>{
+  const file=$("backup-file").files[0]; $("backup-file").value="";
+  if (!file) return;
+  try {
+    if (!storageOK) throw Error("Project storage unavailable; existing data has not been changed.");
+    if (file.size>10*1024*1024) throw Error("Backup exceeds 10 MB.");
+    const incoming=validateBackup(JSON.parse(await file.text()));
+    if (batchActive || $("home").hidden) throw Error("Return to the home screen before importing.");
+    const next=mergeProjects(projects,incoming);
+    if (!confirm("Import "+incoming.length+" projects? Existing project details will be kept; discovery histories will be combined.")) return;
+    if (persist(next)) { showHome(); notice("Import complete. "+next.length+" projects available."); }
+  } catch(e) { notice("Import failed: "+e.message); }
+};
 function openForm(kind, edit = false) {
   if (!storageOK) { notice("Project storage unavailable."); return; }
   formKind = kind; editing = edit;
