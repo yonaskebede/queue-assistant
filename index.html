@@ -89,6 +89,7 @@ a { color: #1DB954; }
 
 <button id="login">Connect Spotify</button>
 <p id="connection">Not connected</p>
+<div id="cloud-auth"><button id="cloud-login" class="secondary">Sign in with Spotify (cloud preview)</button><p id="cloud-status" role="status">Cloud account not connected. Projects remain on this device.</p><button id="cloud-logout" class="secondary" hidden>Sign out of cloud account</button></div>
 
 <p id="project-notice" role="status"></p>
 <section id="home">
@@ -143,6 +144,7 @@ Loud Places — Jamie xx"></textarea>
   </div>
 </dialog>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <script>
 const clientId = "83ce16cb4f4449acb0fdcd3b78c1c294";
 const redirect = "https://yonaskebede.github.io/queue-assistant/";
@@ -814,8 +816,52 @@ $("project-form").onsubmit = e=>{
   if (persist(next)) { notice("Project saved."); openProject(id); }
 };
 
+// Authentication pilot: keep existing playback credentials independent.
+async function initializeCloud() {
+  const status = $("cloud-status"), login = $("cloud-login"), logout = $("cloud-logout");
+  if (!window.supabase) { status.textContent="Cloud sign-in unavailable. Existing Spotify connection still works."; login.disabled=true; return; }
+  const cloud = window.supabase.createClient("https://zqrlxetqjnqzmoqrxcri.supabase.co","sb_publishable_dIw0KaO1Fe_790inVyFKsw_3LXUgKyF", {auth:{flowType:"pkce",detectSessionInUrl:false,storageKey:"queue-assistant.cloud-auth.v1"}});
+  function showSession(session) {
+    status.textContent=session ? "Cloud account connected: "+(session.user.email || "Spotify user")+". Projects remain local during this preview." : "Cloud account not connected. Projects remain on this device.";
+    login.hidden=Boolean(session); logout.hidden=!session;
+  }
+  login.onclick=async()=>{
+    if(batchActive) return;
+    login.disabled=true;
+    try {
+      sessionStorage.setItem("queue-assistant.cloud-callback","1");
+      const {error}=await cloud.auth.signInWithOAuth({provider:"spotify",options:{redirectTo:redirect,scopes:"user-read-email user-read-private "+scope}});
+      if(error) throw error;
+    } catch(e) {sessionStorage.removeItem("queue-assistant.cloud-callback");status.textContent="Cloud sign-in could not start. Please retry.";login.disabled=false;}
+  };
+  logout.onclick=async()=>{
+    if(batchActive) return;
+    logout.disabled=true;
+    try {const {error}=await cloud.auth.signOut({scope:"local"}); if(error) throw error; showSession(null);}
+    catch {status.textContent="Cloud sign-out failed. Please retry.";}
+    finally {logout.disabled=false;}
+  };
+  const params=new URLSearchParams(location.search);
+  if(sessionStorage.getItem("queue-assistant.cloud-callback")==="1") {
+    sessionStorage.removeItem("queue-assistant.cloud-callback");
+    if(params.has("code") || params.has("error")) {
+      history.replaceState({}, "", redirect);
+      if(params.has("error")) {status.textContent="Cloud sign-in was not completed.";return;}
+      const {data,error}=await cloud.auth.exchangeCodeForSession(params.get("code"));
+      if(error) {status.textContent="Cloud sign-in failed. Please retry.";return;}
+      showSession(data.session);
+    }
+  }
+  cloud.auth.onAuthStateChange((_event,session)=>showSession(session));
+  const {data,error}=await cloud.auth.getSession();
+  if(error) {status.textContent="Cloud session unavailable. Please retry.";return;}
+  showSession(data.session);
+}
 showHome();
-initialize();
+(async()=>{
+  try {await initializeCloud();} catch { $("cloud-status").textContent="Cloud preview unavailable. Existing Spotify connection still works."; }
+  await initialize();
+})();
 </script>
 </body>
 </html>
