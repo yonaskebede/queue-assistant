@@ -96,7 +96,7 @@ a { color: #1DB954; }
   <div class="project-card"><h2>Expand a playlist</h2><p>Build on music you already love.</p><button id="expand">Start playlist project</button></div>
   <div class="project-card"><h2>Discover a mood</h2><p>Turn a feeling into a music collection.</p><button id="mood">Start mood project</button></div>
   <h2>Continue discovering</h2>
-  <div id="project-list"></div>
+  <p id="sync-status" role="status">Projects on this device</p><button id="cloud-import" class="secondary" hidden>Import existing projects</button><button id="cloud-sync" class="secondary" hidden>Sync projects</button><div id="project-list"></div>
   
   <button id="standalone" class="secondary">Quick queue without a project</button>
   <button id="backup-open" class="utility-link">Backup &amp; transfer <span aria-hidden="true">›</span></button>
@@ -517,9 +517,91 @@ try {
   if (!Array.isArray(saved)) throw new Error("Invalid project data");
   projects = saved;
 } catch (e) { storageOK = false; notice("Saved projects could not be read. Quick queue is still available."); }
+let projectOwner=null, syncChain=Promise.resolve(), cloudReady=false;
+const accountKey=owner=>projectKey+"."+owner;
+const pendingKey=owner=>accountKey(owner)+".pending";
+function syncStatus(s){$("sync-status").textContent=s;}
+function readArray(key){const a=JSON.parse(localStorage.getItem(key)||"[]");if(!Array.isArray(a))throw Error("Invalid saved projects");return a;}
+function checked(result){if(result.error)throw Error(result.error.message);return result.data;}
+async function sessionKey(s){
+ const canonical=JSON.stringify([new Date(s.date).toISOString(),s.rows.map(r=>[r.line,r.state])]);
+ return Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(canonical))),x=>x.toString(16).padStart(2,"0")).join("");
+}
+async function uploadProject(p,owner,metadata){
+ if(accountId!==owner)throw Error("Account changed");
+ const row={user_id:owner,id:p.id,name:p.name,musical_direction:p.direction,playlist_link:p.link,project_type:p.kind};
+ checked(await cloud.from("projects").upsert(row,{onConflict:"user_id,id",ignoreDuplicates:!metadata}));
+ for(const s of p.sessions){
+  if(accountId!==owner)throw Error("Account changed");
+  const key=await sessionKey(s);
+  checked(await cloud.from("discovery_sessions").upsert({user_id:owner,project_id:p.id,created_at:s.date,import_key:key},{onConflict:"user_id,project_id,import_key",ignoreDuplicates:true}));
+  const session=checked(await cloud.from("discovery_sessions").select("id").eq("user_id",owner).eq("project_id",p.id).eq("import_key",key).single());
+  if(s.rows.length)checked(await cloud.from("recommendations").upsert(s.rows.map((r,i)=>({user_id:owner,session_id:session.id,original_recommendation:r.line,outcome:r.state,position:i})),{onConflict:"session_id,position",ignoreDuplicates:true}));
+ }
+}
+async function allRows(table,owner,order){
+ const rows=[];for(let offset=0;;offset+=500){
+ const page=checked(await cloud.from(table).select("*").eq("user_id",owner).order(order).range(offset,offset+499));
+ rows.push(...page);if(page.length<500)return rows;
+ }
+}
+async function pullProjects(owner){
+ const [ps,ss,rs]=await Promise.all([allRows("projects",owner,"id"),allRows("discovery_sessions",owner,"id"),allRows("recommendations",owner,"id")]);
+ const bySession=new Map(),byProject=new Map();
+ for(const r of rs){if(!bySession.has(r.session_id))bySession.set(r.session_id,[]);bySession.get(r.session_id).push(r);}
+ for(const s of ss){if(!byProject.has(s.project_id))byProject.set(s.project_id,[]);byProject.get(s.project_id).push({date:s.created_at,rows:(bySession.get(s.id)||[]).sort((a,b)=>a.position-b.position).map(r=>({line:r.original_recommendation,state:r.outcome}))});}
+ return ps.map(p=>({id:p.id,name:p.name,direction:p.musical_direction,link:p.playlist_link,kind:p.project_type,sessions:(byProject.get(p.id)||[]).sort((a,b)=>Date.parse(a.date)-Date.parse(b.date))}));
+}
+function enqueueSync(importLocal=false){
+ const owner=projectOwner;if(!owner)return Promise.resolve();
+ syncChain=syncChain.catch(()=>{}).then(async()=>{
+ if(owner!==projectOwner||owner!==accountId)return;
+ syncStatus("Synchronizing…");
+ try{
+ if(importLocal){const old=readArray(projectKey);for(const p of old)await uploadProject(p,owner,false);}
+ const pending=readArray(pendingKey(owner));
+ for(const p of pending)await uploadProject(p,owner,true);
+ const remote=await pullProjects(owner);
+ if(owner!==projectOwner||owner!==accountId)return;
+ const latest=readArray(pendingKey(owner));
+ const sent=new Map(pending.map(p=>[p.id,JSON.stringify(p)]));
+ const remaining=latest.filter(p=>sent.get(p.id)!==JSON.stringify(p));
+ const combined=mergeProjects(remaining,remote);
+ localStorage.setItem(accountKey(owner),JSON.stringify(combined));
+ localStorage.setItem(pendingKey(owner),JSON.stringify(remaining));
+ projects=combined;cloudReady=true;
+ syncStatus(remaining.length?"Changes awaiting sync":"Cloud projects synced");
+ if(!$("home").hidden&&!batchActive)showHome();
+ else if(!$("workspace").hidden&&!batchActive)renderProject();
+ }catch{syncStatus("Sync failed. Local changes retained. Tap Sync projects to retry.");}
+ });
+ return syncChain;
+}
+function switchProjectAccount(owner){
+ if(projectOwner===owner)return;
+ projectOwner=owner;cloudReady=false;
+ projects=readArray(owner?accountKey(owner):projectKey);
+ $("cloud-import").hidden=!owner||!readArray(projectKey).length;
+ $("cloud-sync").hidden=!owner;
+ syncStatus(owner?"Loading cloud projects…":"Projects on this device");
+ if(!batchActive)showHome();
+ if(owner)enqueueSync();
+}
+$("cloud-import").onclick=()=>{if(!batchActive&&confirm("Import this device’s original projects into your account? Local originals will be kept."))enqueueSync(true);};
+$("cloud-sync").onclick=()=>{if(!batchActive)enqueueSync();};
 function persist(next) {
   if (!storageOK) { notice("Project storage unavailable."); return false; }
-  try { localStorage.setItem(projectKey, JSON.stringify(next)); projects = next; return true; }
+  try {
+ if(projectOwner){
+ const pending=new Map(readArray(pendingKey(projectOwner)).map(p=>[p.id,p]));
+ const previous=new Map(projects.map(p=>[p.id,JSON.stringify(p)]));
+ for(const p of next)if(previous.get(p.id)!==JSON.stringify(p))pending.set(p.id,p);
+ localStorage.setItem(pendingKey(projectOwner),JSON.stringify([...pending.values()]));
+ localStorage.setItem(accountKey(projectOwner),JSON.stringify(next));
+ projects=next;enqueueSync();
+ }else{localStorage.setItem(projectKey,JSON.stringify(next));projects=next;}
+ return true;
+ }
   catch (e) { notice("Could not save project data. Browser storage may be full or unavailable."); return false; }
 }
 function element(tag, value, parent) {
@@ -730,13 +812,14 @@ async function initializeCloud(){
  cloud=window.supabase.createClient("https://zqrlxetqjnqzmoqrxcri.supabase.co","sb_publishable_dIw0KaO1Fe_790inVyFKsw_3LXUgKyF",{auth:{flowType:"pkce",detectSessionInUrl:false,storageKey:"queue-assistant.cloud-auth.v1"}});
  function showSession(session){
  accountId=session?.user.id||null;
+ switchProjectAccount(accountId);
  const saved=credentials();
  if(saved&&saved.owner!==accountId)localStorage.removeItem(tokenKey);
  if(session?.provider_refresh_token&&!credentials())saveCredentials({owner:accountId,access:null,refresh:session.provider_refresh_token,expires:0});
  spotifyConnected=false;$("queue").disabled=true;
  login.disabled=false;login.textContent=session?"Reconnect Spotify":"Continue with Spotify";
  logout.hidden=!session;
- status.textContent=session?"Signed in as "+(session.user.email||"Spotify user")+". Projects remain local.":"Sign in with Spotify. First-time users may need to verify their email.";
+ status.textContent=session?"Signed in as "+(session.user.email||"Spotify user")+". Cloud projects available.":"Sign in with Spotify. First-time users may need to verify their email.";
  $("connection").textContent=session?"Checking Spotify connection…":"Not connected to Spotify";
  }
  async function check(){
