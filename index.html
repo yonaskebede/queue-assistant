@@ -5,7 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#121212">
-<title>Queue Assistant</title>
+<title>Crated — Music discovery</title>
 <style>
 * { box-sizing: border-box; }
 body {
@@ -80,26 +80,34 @@ a { color: #1DB954; }
 .utility-link { display:flex; justify-content:space-between; align-items:center; background:transparent; color:#aaa; font:14px system-ui,sans-serif; padding:8px 4px; min-height:44px; border-radius:0; margin-top:16px; text-align:left; }
 .utility-link:focus-visible { outline:2px solid #1DB954; }
 .recommendation-actions { display:flex; gap:8px; } .recommendation-actions button { flex:1; margin-top:0; padding:10px; font-size:14px; min-height:44px; }
-</style>
+.brand-bar{display:flex;align-items:center;gap:10px;margin:8px 0 24px;font-size:27px;letter-spacing:-1px}.brand-mark{color:#1db954;font-size:30px}.brand-bar button{margin:0 0 0 auto;width:44px;height:44px;padding:0;border-radius:50%;background:#303030;color:white;font-size:24px}.welcome-art{display:block;width:180px;margin:20px auto}.welcome-features{padding-left:22px;line-height:2;color:#ddd}.welcome-features li::marker{color:#1db954}#welcome h1{font-size:34px;line-height:1.12;letter-spacing:-1px}#welcome-status{font-size:13px;color:#aaa}#account-panel{padding:16px;background:#202020;border-radius:14px;margin-bottom:16px}#account-panel h2{margin-top:0}#connection-alert{color:#e7bd78;font-size:14px}#home h1{font-size:30px;letter-spacing:-.7px}#home .project-card{border-radius:14px}#home .project-card:first-of-type{background:#202b24} [hidden]{display:none!important}</style>
 </head>
 <body>
 
-<h1>Queue Assistant</h1>
-<p>Discover. Listen. Collect.</p>
-
-<button id="login" disabled>Continue with Spotify</button>
-<p id="connection">Not connected</p>
-<p id="cloud-status" role="status">Checking account…</p><button id="cloud-logout" class="secondary" hidden>Sign out</button>
-
+<header class="brand-bar"><span class="brand-mark" aria-hidden="true">◉</span><strong>crated.</strong><button id="profile-toggle" type="button" aria-label="Account menu" aria-expanded="false" hidden>♙</button></header>
+<section id="welcome">
+ <svg class="welcome-art" viewBox="0 0 180 130" aria-hidden="true"><circle cx="90" cy="49" r="45" fill="#292929" stroke="#666"/><g fill="none" stroke="#484848"><circle cx="90" cy="49" r="36"/><circle cx="90" cy="49" r="29"/><circle cx="90" cy="49" r="21"/></g><circle cx="90" cy="49" r="13" fill="#1db954"/><circle cx="90" cy="49" r="3" fill="#121212"/><path d="M34 62H146L139 119H41Z" fill="#252525" stroke="#777"/><path d="M53 73V108M72 73V108M90 73V108M108 73V108M127 73V108" stroke="#555" stroke-width="6"/></svg>
+ <h1>Good music is worth digging for.</h1><p>Discover new music, develop your playlists and keep track of every find.</p>
+ <ul class="welcome-features"><li>Discover your next favorite track</li><li>Build your music collection</li><li>Pick up on any device</li></ul>
+ <button id="welcome-login" disabled>Continue with Spotify</button><p id="welcome-status" role="status">Checking account…</p>
+</section>
+<section id="account-panel" hidden aria-label="Your account">
+ <h2>Your account</h2><p id="connection">Not connected</p><p id="cloud-status" role="status">Checking account…</p>
+ <button id="login" class="secondary" disabled>Reconnect Spotify</button>
+ <p id="sync-status" role="status">Projects on this device</p><button id="cloud-import" class="secondary" hidden>Import existing projects</button><button id="cloud-sync" class="secondary" hidden>Sync projects</button>
+ <button id="backup-open" class="utility-link">Backup &amp; transfer ›</button><button id="cloud-logout" class="secondary" hidden>Sign out</button>
+</section>
+<p id="connection-alert" role="status" hidden></p>
+<div id="signed-in-app" hidden>
 <p id="project-notice" role="status"></p>
-<section id="home">
+<section id="home"><h1>Start digging.</h1>
   <div class="project-card"><h2>Expand a playlist</h2><p>Build on music you already love.</p><button id="expand">Start playlist project</button></div>
-  <div class="project-card"><h2>Discover a mood</h2><p>Turn a feeling into a music collection.</p><button id="mood">Start mood project</button></div>
-  <h2>Continue discovering</h2>
-  <p id="sync-status" role="status">Projects on this device</p><button id="cloud-import" class="secondary" hidden>Import existing projects</button><button id="cloud-sync" class="secondary" hidden>Sync projects</button><div id="project-list"></div>
+  <div class="project-card"><h2>Explore a mood</h2><p>Turn a feeling into a music collection.</p><button id="mood">Start mood project</button></div>
+  <h2>Your crates</h2>
+  <div id="project-list"></div>
   
   <button id="standalone" class="secondary">Quick queue without a project</button>
-  <button id="backup-open" class="utility-link">Backup &amp; transfer <span aria-hidden="true">›</span></button>
+
 </section>
 <section id="backup-page" hidden>
   <button id="backup-back" class="secondary">← All projects</button>
@@ -144,6 +152,7 @@ Loud Places — Jamie xx"></textarea>
   </div>
 </dialog>
 
+</div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <script>
 const clientId = "83ce16cb4f4449acb0fdcd3b78c1c294";
@@ -212,6 +221,7 @@ async function api(path, method = "GET") {
 }
 
 function connected() {
+  $("connection-alert").hidden=true;
   spotifyConnected = true;
   $("connection").textContent = "Connected to Spotify";
   $("queue").disabled = batchActive;
@@ -811,6 +821,7 @@ async function initializeCloud(){
  if(!window.supabase){status.textContent="Sign-in unavailable. Reload to retry.";return;}
  cloud=window.supabase.createClient("https://zqrlxetqjnqzmoqrxcri.supabase.co","sb_publishable_dIw0KaO1Fe_790inVyFKsw_3LXUgKyF",{auth:{flowType:"pkce",detectSessionInUrl:false,storageKey:"queue-assistant.cloud-auth.v1"}});
  function showSession(session){
+ $("welcome").hidden=!!session;$("signed-in-app").hidden=!session;$("profile-toggle").hidden=!session;$("account-panel").hidden=true;$("profile-toggle").setAttribute("aria-expanded","false");$("connection-alert").hidden=true;$("welcome-login").disabled=false;
  accountId=session?.user.id||null;
  switchProjectAccount(accountId);
  const saved=credentials();
@@ -824,7 +835,7 @@ async function initializeCloud(){
  }
  async function check(){
  if(!accountId)return;
- try{await accessToken();connected();}catch{$("connection").textContent="Spotify connection needs renewal. Reconnect or retry.";}
+ try{await accessToken();connected();}catch{$("connection").textContent="Spotify connection needs renewal. Reconnect or retry.";$("connection-alert").textContent="Spotify needs attention. Open your account menu to reconnect.";$("connection-alert").hidden=false;}
  }
  logout.onclick=async()=>{
  if(batchActive)return;
@@ -847,15 +858,18 @@ async function initializeCloud(){
  const {data,error}=await cloud.auth.getSession();
  if(error){status.textContent="Session unavailable. Reload to retry.";login.disabled=false;return;}
  showSession(data.session);
- if(callbackError)status.textContent=callbackError;
+ if(callbackError){status.textContent=callbackError;$("welcome-status").textContent=callbackError;}else $("welcome-status").textContent="Your personal music discovery space.";
  cloud.auth.onAuthStateChange((event,session)=>{
  if(event==="SIGNED_OUT"||session?.user.id!==accountId){showSession(session);}
  });
  for(const key of ["access","refresh","expires"])localStorage.removeItem(key);
  await check();
 }
+$("welcome-login").onclick=async()=>{ $("welcome-login").disabled=true;await authorize();$("welcome-status").textContent=$("cloud-status").textContent;$("welcome-login").disabled=false; };
+$("profile-toggle").onclick=()=>{const panel=$("account-panel");panel.hidden=!panel.hidden;$("profile-toggle").setAttribute("aria-expanded",String(!panel.hidden));};
+$("backup-open").addEventListener("click",()=>{$("account-panel").hidden=true;$("profile-toggle").setAttribute("aria-expanded","false");});
 showHome();
-initializeCloud().catch(()=>{$("cloud-status").textContent="Sign-in unavailable. Reload to retry.";});
+initializeCloud().catch(()=>{$("cloud-status").textContent="Sign-in unavailable. Reload to retry.";$("welcome-status").textContent="Sign-in unavailable. Reload to retry.";});
 </script>
 </body>
 </html>
