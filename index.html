@@ -745,6 +745,28 @@ function startRetry(lines) {
   if (spotifyConnected) addQueue();
   else notice("Connect Spotify, then select Add all to Spotify queue to retry.");
 }
+function recommendationLibrary(sessions) {
+  const entries=new Map();
+  for(const session of sessions) for(const row of session.rows){
+    const key=row.line.trim().replace(/\s+/g," ").toLowerCase();
+    if(!key)continue;
+    const old=entries.get(key);
+    entries.set(key,{line:old?.line||row.line.trim(),state:row.state,attempts:(old?.attempts||0)+1});
+  }
+  return [...entries.values()];
+}
+function discoveryPrompt(project,count){
+  const library=recommendationLibrary(project.sessions);
+  return [
+    "Recommend "+count+" new songs for my music discovery project.",
+    "Project: "+project.name,
+    "Current musical direction (prioritize this over older preferences):\n"+project.direction,
+    "Exclude all previously recommended songs, including alternate spellings of the same recording. Distinct remixes are acceptable only if they fit the current direction.",
+    library.length?"Previous recommendations to exclude:\n"+library.map(r=>r.line).join("\n"):"No previous recommendations yet.",
+    "Use independent music knowledge and verify the song and artist against reliable sources. Do not invent tracks or links. If fewer than "+count+" verified matches are available, return fewer.",
+    "Finish with a copy-pastable list formatted Song — Artist, one per line."
+  ].join("\n\n");
+}
 function renderProject() {
   const context = $("project-context"), history = $("project-history");
   context.replaceChildren(); history.replaceChildren();
@@ -753,6 +775,31 @@ function renderProject() {
   element("h2",p.name,context); element("p",p.direction,context);
   if (p.link) { const a = element("a","Open Spotify playlist",context); a.href = p.link; a.target = "_blank"; a.rel = "noopener noreferrer"; }
   panelButton(context,"Edit project",()=>openForm(p.kind,true),true);
+  const discovery=element("div","",context);
+  const library=recommendationLibrary(p.sessions);
+  element("p",library.length+" unique recommendations explored",discovery);
+  const countLabel=element("label","New recommendations ",discovery);
+  const count=document.createElement("select"); count.setAttribute("aria-label","Number of recommendations"); countLabel.append(count);
+  for(const n of [5,10,20,30]){const option=element("option",String(n),count);option.value=String(n);option.selected=n===10;}
+  const promptPreview=document.createElement("details"); 
+  const promptText=document.createElement("textarea");promptText.readOnly=true;promptText.rows=8;promptText.setAttribute("aria-label","Generated discovery prompt");
+  const refreshPrompt=()=>{promptText.value=discoveryPrompt(p,Number(count.value));};
+  count.onchange=refreshPrompt;refreshPrompt();
+  panelButton(discovery,"Copy discovery prompt",async()=>{
+    refreshPrompt();
+    try{await navigator.clipboard.writeText(promptText.value);notice("Discovery prompt copied. Paste it into ChatGPT for new recommendations.");}
+    catch{promptPreview.open=true;promptText.focus();promptText.select();notice("Select and copy the generated prompt manually.");}
+  });
+  discovery.append(promptPreview);element("summary","View generated prompt",promptPreview);promptPreview.append(promptText);
+  element("p","Uses your current direction and automatically excludes previous recommendations.",discovery);
+  if(library.length){
+    const all=document.createElement("details");history.append(all);
+    element("summary","Recommendation library ("+library.length+")",all);
+    const ul=document.createElement("ul");all.append(ul);
+    for(const row of library)element("li",row.line+" — "+stateLabel(row.state),ul);
+    panelButton(all,"Copy unique recommendations",()=>copyLines(library.map(r=>r.line)),true);
+  }
+
   const {pending,dismissed} = recommendationBacklog(p.sessions);
   if (pending.length) {
     const details = document.createElement("details"); history.append(details);
