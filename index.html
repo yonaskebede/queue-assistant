@@ -80,7 +80,11 @@ a { color: #1DB954; }
 .utility-link { display:flex; justify-content:space-between; align-items:center; background:transparent; color:#aaa; font:14px system-ui,sans-serif; padding:8px 4px; min-height:44px; border-radius:0; margin-top:16px; text-align:left; }
 .utility-link:focus-visible { outline:2px solid #1DB954; }
 .recommendation-actions { display:flex; gap:8px; } .recommendation-actions button { flex:1; margin-top:0; padding:10px; font-size:14px; min-height:44px; }
-.brand-bar{display:flex;align-items:center;gap:10px;margin:8px 0 24px;font-size:27px;letter-spacing:-1px}.brand-mark{color:#1db954;font-size:30px}.brand-bar button{margin:0 0 0 auto;width:44px;height:44px;padding:0;border-radius:50%;background:#303030;color:white;font-size:24px}.welcome-art{display:block;width:180px;margin:20px auto}.welcome-features{padding-left:22px;line-height:2;color:#ddd}.welcome-features li::marker{color:#1db954}#welcome h1{font-size:34px;line-height:1.12;letter-spacing:-1px}#welcome-status{font-size:13px;color:#aaa}#account-panel{padding:16px;background:#202020;border-radius:14px;margin-bottom:16px}#account-panel h2{margin-top:0}#connection-alert{color:#e7bd78;font-size:14px}#home h1{font-size:30px;letter-spacing:-.7px}#home .project-card{border-radius:14px}#home .project-card:first-of-type{background:#202b24} [hidden]{display:none!important}</style>
+.brand-bar{display:flex;align-items:center;gap:10px;margin:8px 0 24px;font-size:27px;letter-spacing:-1px}.brand-mark{color:#1db954;font-size:30px}.brand-bar button{margin:0 0 0 auto;width:44px;height:44px;padding:0;border-radius:50%;background:#303030;color:white;font-size:24px}.welcome-art{display:block;width:180px;margin:20px auto}.welcome-features{padding-left:22px;line-height:2;color:#ddd}.welcome-features li::marker{color:#1db954}#welcome h1{font-size:34px;line-height:1.12;letter-spacing:-1px}#welcome-status{font-size:13px;color:#aaa}#account-panel{padding:16px;background:#202020;border-radius:14px;margin-bottom:16px}#account-panel h2{margin-top:0}#connection-alert{color:#e7bd78;font-size:14px}#home h1{font-size:30px;letter-spacing:-.7px}#home .project-card{border-radius:14px}#home .project-card:first-of-type{background:#202b24} [hidden]{display:none!important}.recommendation-count { display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin:12px 0; }
+.recommendation-count span { margin-right:4px; }
+.recommendation-count .count-circle { width:44px; height:44px; flex:0 0 44px; padding:0; margin:0; border-radius:50%; border:1px solid #777; background:transparent; color:#ddd; font-weight:600; }
+.recommendation-count .count-circle[aria-pressed="true"] { background:#1DB954; border-color:#1DB954; color:#102518; }
+</style>
 </head>
 <body>
 
@@ -791,13 +795,18 @@ function renderProject() {
   const discovery=element("div","",context);
   const library=recommendationLibrary(p.sessions);
 
-  const countLabel=element("label","New recommendations ",discovery);
-  const count=document.createElement("select"); count.setAttribute("aria-label","Number of recommendations"); countLabel.append(count);
-  for(const n of [5,10,20,30]){const option=element("option",String(n),count);option.value=String(n);option.selected=n===10;}
+  let selectedCount=10;
+  const countGroup=element("div","",discovery);countGroup.className="recommendation-count";countGroup.setAttribute("role","group");countGroup.setAttribute("aria-label","Number of new recommendations");
+  element("span","New recommendations",countGroup);
+  const countButtons=[];
+  for(const n of [5,10,20]){
+    const btn=element("button",String(n),countGroup);btn.type="button";btn.className="count-circle";btn.setAttribute("aria-label",n+" recommendations");btn.setAttribute("aria-pressed",String(n===selectedCount));countButtons.push(btn);
+    btn.onclick=()=>{selectedCount=n;for(const button of countButtons)button.setAttribute("aria-pressed",String(Number(button.textContent)===n));refreshPrompt();};
+  }
   const promptPreview=document.createElement("details"); 
   const promptText=document.createElement("textarea");promptText.readOnly=true;promptText.rows=8;promptText.setAttribute("aria-label","Generated discovery prompt");
-  const refreshPrompt=()=>{promptText.value=discoveryPrompt(p,Number(count.value));};
-  count.onchange=refreshPrompt;refreshPrompt();
+  const refreshPrompt=()=>{promptText.value=discoveryPrompt(p,selectedCount);};
+  refreshPrompt();
   panelButton(discovery,"Generate recommendations",async()=>{
     refreshPrompt();
     try{await navigator.clipboard.writeText(promptText.value);notice("Discovery prompt copied. Paste it into ChatGPT for new recommendations.");}
