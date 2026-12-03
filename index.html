@@ -75,7 +75,7 @@ a { color: #1DB954; }
 .project-info strong { display: block; font-size: 16px; }
 .project-info small { display: block; color: #aaa; font-size: 13px; margin-top: 4px; }
 .project-arrow { flex-shrink: 0; color: #aaa; font-size: 26px; }
-.unresolved { color: #F0A44B; } .history-liked { color: #63d88a; } .history-disliked { color: #ff7777; } .history-unrated { color: #b8b8b8; } .history-track { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; } .history-track select { width:auto; max-width:100%; } .failed { color: #ff7777; }
+.unresolved { color: #F0A44B; } .history-liked { color: #63d88a; } .history-disliked { color: #ff7777; } .history-unrated { color: #b8b8b8; } .history-track { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; } .history-track > span { flex:1 1 120px; min-width:0; overflow-wrap:anywhere; } .feedback-controls { display:flex; flex:0 0 auto; gap:2px; } .feedback-controls .feedback-button { width:44px; height:44px; margin:0; padding:10px; border:1px solid transparent; border-radius:8px; background:transparent; color:#929292; } .feedback-button svg { width:22px; height:22px; } .feedback-controls .feedback-button[aria-pressed="true"] { background:#383838; border-color:currentColor; color:#ddd; } .feedback-controls .feedback-liked[aria-pressed="true"] { color:#63d88a; } .feedback-controls .feedback-disliked[aria-pressed="true"] { color:#ff7777; } .failed { color: #ff7777; }
 #retry-query { width:100%; padding:12px; background:#121212; color:white; border:1px solid #666; border-radius:8px; font:inherit; }
 .utility-link { display:flex; justify-content:space-between; align-items:center; background:transparent; color:#aaa; font:14px system-ui,sans-serif; padding:8px 4px; min-height:44px; border-radius:0; margin-top:16px; text-align:left; }
 .utility-link:focus-visible { outline:2px solid #1DB954; }
@@ -854,11 +854,17 @@ function renderProject() {
       const li=element("li","",ul);li.className="history-track";
       const label=element("span",item.line+(pendingNow?" · Unresolved":item.state==="failed"?" · Failed":item.state==="cancelled"?" · Cancelled":item.state==="dismissed"?" · Dismissed":""),li);
       label.className=pendingNow?"unresolved":item.feedback==="liked"?"history-liked":item.feedback==="disliked"?"history-disliked":"history-unrated";
-      const select=document.createElement("select");li.append(select);select.setAttribute("aria-label","Musical feedback for "+item.line);
-      for(const [value,name] of [["unrated","Unrated"],["liked","Liked"],["disliked","Not for me"]]){
-        const opt=element("option",name,select);opt.value=value;opt.selected=item.feedback===value;
+      const controls=element("div","",li);controls.className="feedback-controls";controls.setAttribute("role","group");controls.setAttribute("aria-label","Musical feedback for "+item.line);
+      for(const [value,name,path] of [
+        ["liked","Liked","M7 10v12H3V10z M7 10l5-8c3 0 3 3 2 7h5a2 2 0 0 1 2 2l-2 9a2 2 0 0 1-2 2H7"],
+        ["unrated","Unrated","M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18"],
+        ["disliked","Not for me","M7 14V2H3v12z M7 14l5 8c3 0 3-3 2-7h5a2 2 0 0 0 2-2l-2-9a2 2 0 0 0-2-2H7"]
+      ]){
+        const btn=element("button","",controls);btn.type="button";btn.className="feedback-button feedback-"+value;btn.title=name;btn.setAttribute("aria-label",name+" — "+item.line);btn.setAttribute("aria-pressed",String(item.feedback===value));
+        const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");svg.setAttribute("viewBox","0 0 24 24");svg.setAttribute("aria-hidden","true");svg.setAttribute("fill","none");svg.setAttribute("stroke","currentColor");svg.setAttribute("stroke-width","1.7");svg.setAttribute("stroke-linejoin","round");svg.setAttribute("stroke-linecap","round");
+        const shape=document.createElementNS("http://www.w3.org/2000/svg","path");shape.setAttribute("d",path);svg.append(shape);btn.append(svg);
+        btn.onclick=()=>{if(item.feedback!==value)setMusicalFeedback(item.line,value);};
       }
-      select.onchange=()=>setMusicalFeedback(item.line,select.value);
     }
   }
   if(library.length)panelButton(history,"Copy previous recommendations",()=>copyLines(library.map(r=>r.line)),true);
