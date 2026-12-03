@@ -821,7 +821,7 @@ function renderProject() {
   panelButton(current,"Edit project",()=>openForm(p.kind,true),true);
 
   const workflow=element("div","",context);
-  element("h3","Past song workflow",workflow);
+  element("h3","Paste songs",workflow);
   const {pending,dismissed} = recommendationBacklog(p.sessions);
   if (pending.length) {
     const details = document.createElement("details"); workflow.append(details);
