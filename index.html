@@ -75,7 +75,7 @@ a { color: #1DB954; }
 .project-info strong { display: block; font-size: 16px; }
 .project-info small { display: block; color: #aaa; font-size: 13px; margin-top: 4px; }
 .project-arrow { flex-shrink: 0; color: #aaa; font-size: 26px; }
-.unresolved { color: #F0A44B; } .failed { color: #ff7777; }
+.unresolved { color: #F0A44B; } .history-liked { color: #63d88a; } .history-disliked { color: #ff7777; } .history-unrated { color: #b8b8b8; } .history-track { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; } .history-track select { width:auto; max-width:100%; } .failed { color: #ff7777; }
 #retry-query { width:100%; padding:12px; background:#121212; color:white; border:1px solid #666; border-radius:8px; font:inherit; }
 .utility-link { display:flex; justify-content:space-between; align-items:center; background:transparent; color:#aaa; font:14px system-ui,sans-serif; padding:8px 4px; min-height:44px; border-radius:0; margin-top:16px; text-align:left; }
 .utility-link:focus-visible { outline:2px solid #1DB954; }
@@ -128,7 +128,6 @@ a { color: #1DB954; }
 <section id="workspace" hidden>
 <button id="home-back" class="secondary">← All projects</button>
 <div id="project-context"></div>
-<div id="project-history"></div>
 <textarea id="songs"
 placeholder="Paste song titles and artists or Spotify track links, one per line:
 La Femme d'Argent — Air
@@ -140,6 +139,7 @@ Loud Places — Jamie xx"></textarea>
 
 <p id="status" aria-live="polite"></p>
 <section id="batch-result" hidden></section>
+<div id="project-history"></div>
 </section>
 <dialog id="picker" aria-labelledby="picker-title" aria-describedby="picker-query">
   <h2 id="picker-title">Choose your track</h2>
@@ -653,7 +653,7 @@ function validateBackup(data) {
     const sessions = p.sessions.map(s=>{
       if (!s || typeof s.date !== "string" || !Number.isFinite(Date.parse(s.date)) || !Array.isArray(s.rows)) throw Error("Invalid discovery session.");
       return {date:s.date,rows:s.rows.map(r=>{
-        if (!r || typeof r.line !== "string" || !r.line.trim() || !["added","skipped","not found","unresolved","failed","duplicate","cancelled","dismissed","restored"].includes(r.state)) throw Error("Invalid recommendation.");
+        if (!r || typeof r.line !== "string" || !r.line.trim() || !["added","skipped","not found","unresolved","failed","duplicate","cancelled","dismissed","restored","feedback liked","feedback disliked","feedback cleared"].includes(r.state)) throw Error("Invalid recommendation.");
         return {line:r.line,state:r.state};
       })};
     });
@@ -746,14 +746,26 @@ function startRetry(lines) {
   else notice("Connect Spotify, then select Add all to Spotify queue to retry.");
 }
 function recommendationLibrary(sessions) {
-  const entries=new Map();
-  for(const session of sessions) for(const row of session.rows){
-    const key=row.line.trim().replace(/\s+/g," ").toLowerCase();
-    if(!key)continue;
-    const old=entries.get(key);
-    entries.set(key,{line:old?.line||row.line.trim(),state:row.state,attempts:(old?.attempts||0)+1});
-  }
-  return [...entries.values()];
+ const entries=new Map();
+ for(const session of [...sessions].sort((a,b)=>Date.parse(a.date)-Date.parse(b.date))) for(const row of session.rows){
+ const key=row.line.trim().replace(/\s+/g," ").toLowerCase();
+ if(!key)continue;
+ const old=entries.get(key)||{line:row.line.trim(),state:"unrated",attempts:0,feedback:"unrated",feedbackDate:""};
+ if(row.state.startsWith("feedback ")){
+ old.feedback=row.state==="feedback cleared"?"unrated":row.state==="feedback liked"?"liked":"disliked";old.feedbackDate=session.date;
+ }else{old.state=row.state;old.attempts++;}
+ entries.set(key,old);
+ }
+ return [...entries.values()];
+}
+function setMusicalFeedback(line,value){
+ if(batchActive||!activeProject)return;
+ const p=projects.find(x=>x.id===activeProject);
+ if(!p||!["liked","disliked","unrated"].includes(value))return;
+ const state=value==="unrated"?"feedback cleared":value==="liked"?"feedback liked":"feedback disliked";
+ if(persist(projects.map(x=>x.id===p.id?{...x,sessions:[...x.sessions,{date:new Date().toISOString(),rows:[{line,state}]}]}:x))){
+ renderProject();notice("Musical feedback saved.");
+ }
 }
 function discoveryPrompt(project,count){
   const library=recommendationLibrary(project.sessions);
@@ -761,6 +773,8 @@ function discoveryPrompt(project,count){
     "Recommend "+count+" new songs for my music discovery project.",
     "Project: "+project.name,
     "Current musical direction (prioritize this over older preferences):\n"+project.direction,
+    "Treat explicit musical feedback as guidance, not a requirement to repeat tracks. Prioritize the current direction; recent feedback is more relevant than older feedback, especially when the direction has evolved.",
+    ...["liked","disliked"].map(value=>{const rows=library.filter(r=>r.feedback===value&&!/https?:\/\//i.test(r.line)).sort((a,b)=>Date.parse(b.feedbackDate)-Date.parse(a.feedbackDate));return (value==="liked"?"Liked references":"Not for me references")+":\n"+(rows.map(r=>r.line+" (feedback "+r.feedbackDate.slice(0,10)+")").join("\n")||"None");}),
     "Exclude all previously recommended songs, including alternate spellings of the same recording. Distinct remixes are acceptable only if they fit the current direction.",
     library.length?"Previous recommendations to exclude:\n"+library.map(r=>r.line).join("\n"):"No previous recommendations yet.",
     "Use independent music knowledge and verify the song and artist against reliable sources. Do not invent tracks or links. If fewer than "+count+" verified matches are available, return fewer.",
@@ -769,15 +783,14 @@ function discoveryPrompt(project,count){
 }
 function renderProject() {
   const context = $("project-context"), history = $("project-history");
+  const expanded=new Set([...history.querySelectorAll("details[open]")].map(d=>d.dataset.session||d.id));
   context.replaceChildren(); history.replaceChildren();
   const p = projects.find(x=>x.id===activeProject);
   if (!p) { element("h2","Quick queue",context); return; }
-  element("h2",p.name,context); element("p",p.direction,context);
-  if (p.link) { const a = element("a","Open Spotify playlist",context); a.href = p.link; a.target = "_blank"; a.rel = "noopener noreferrer"; }
-  panelButton(context,"Edit project",()=>openForm(p.kind,true),true);
+  element("h2",p.name,context);
   const discovery=element("div","",context);
   const library=recommendationLibrary(p.sessions);
-  element("p",library.length+" unique recommendations explored",discovery);
+
   const countLabel=element("label","New recommendations ",discovery);
   const count=document.createElement("select"); count.setAttribute("aria-label","Number of recommendations"); countLabel.append(count);
   for(const n of [5,10,20,30]){const option=element("option",String(n),count);option.value=String(n);option.selected=n===10;}
@@ -785,24 +798,24 @@ function renderProject() {
   const promptText=document.createElement("textarea");promptText.readOnly=true;promptText.rows=8;promptText.setAttribute("aria-label","Generated discovery prompt");
   const refreshPrompt=()=>{promptText.value=discoveryPrompt(p,Number(count.value));};
   count.onchange=refreshPrompt;refreshPrompt();
-  panelButton(discovery,"Copy discovery prompt",async()=>{
+  panelButton(discovery,"Generate recommendations",async()=>{
     refreshPrompt();
     try{await navigator.clipboard.writeText(promptText.value);notice("Discovery prompt copied. Paste it into ChatGPT for new recommendations.");}
     catch{promptPreview.open=true;promptText.focus();promptText.select();notice("Select and copy the generated prompt manually.");}
   });
   discovery.append(promptPreview);element("summary","View generated prompt",promptPreview);promptPreview.append(promptText);
-  element("p","Uses your current direction and automatically excludes previous recommendations.",discovery);
-  if(library.length){
-    const all=document.createElement("details");history.append(all);
-    element("summary","Recommendation library ("+library.length+")",all);
-    const ul=document.createElement("ul");all.append(ul);
-    for(const row of library)element("li",row.line+" — "+stateLabel(row.state),ul);
-    panelButton(all,"Copy unique recommendations",()=>copyLines(library.map(r=>r.line)),true);
-  }
+  element("p","Uses your current direction, musical feedback and previous exclusions automatically.",discovery);
+  const current=element("div","",context);
+  element("h3","Current musical direction",current);
+  element("p",p.direction,current);
+  if (p.link) { const a = element("a","Open Spotify playlist",current); a.href = p.link; a.target = "_blank"; a.rel = "noopener noreferrer"; }
+  panelButton(current,"Edit project",()=>openForm(p.kind,true),true);
 
+  const workflow=element("div","",context);
+  element("h3","Past song workflow",workflow);
   const {pending,dismissed} = recommendationBacklog(p.sessions);
   if (pending.length) {
-    const details = document.createElement("details"); history.append(details);
+    const details = document.createElement("details"); workflow.append(details);
     details.id="unresolved-list";
     element("summary","Unresolved recommendations ("+pending.length+")",details).className="unresolved";
     for (const line of pending) {
@@ -815,7 +828,7 @@ function renderProject() {
     panelButton(details,"Copy unresolved tracks",()=>copyLines(pending),true);
   }
   if (dismissed.length) {
-    const details=document.createElement("details"); details.id="dismissed-list"; history.append(details);
+    const details=document.createElement("details"); details.id="dismissed-list"; workflow.append(details);
     element("summary","Dismissed recommendations ("+dismissed.length+")",details);
     for (const line of dismissed) {
       element("p",line,details);
@@ -823,17 +836,32 @@ function renderProject() {
     }
   }
   element("h3","Discovery history",history);
-  if (!p.sessions.length) element("p","Paste recommendations below to record your first session.",history);
-  for (const session of [...p.sessions].reverse()) {
-    const details = document.createElement("details"); history.append(details);
-    element("summary",new Date(session.date).toLocaleString()+" · "+session.rows.length+(session.rows.every(r=>["dismissed","restored"].includes(r.state))?" recommendation updates":" recommendations"),details);
-    const ul = document.createElement("ul"); details.append(ul);
-    for (const row of session.rows) { const li=element("li",row.line+" — "+stateLabel(row.state),ul); if(isUnresolved(row.state)) li.className="unresolved"; }
+  element("p",library.length+" unique recommendations · "+library.filter(r=>r.feedback==="liked").length+" liked · "+library.filter(r=>r.feedback==="disliked").length+" not for me",history);
+  element("p","Green: liked · Red: not for me · Amber: unresolved · Gray: unrated",history);
+  if(!p.sessions.length)element("p","Paste recommendations above to record your first session.",history);
+  const key=line=>line.trim().replace(/\s+/g," ").toLowerCase();
+  const latest=new Map(library.map(row=>[key(row.line),row]));
+  const unresolved=new Set(pending.map(key)), seen=new Set();
+  for(const session of [...p.sessions].reverse()){
+    const rows=session.rows.filter(row=>!row.state.startsWith("feedback ")&&!["dismissed","restored"].includes(row.state)).filter(row=>{const k=key(row.line);if(seen.has(k))return false;seen.add(k);return true;});
+    if(!rows.length)continue;
+    const details=document.createElement("details");history.append(details);details.dataset.session=session.date;details.open=expanded.has(session.date);
+    element("summary",new Date(session.date).toLocaleString()+" · "+rows.length+" recommendations",details);
+    const ul=document.createElement("ul");details.append(ul);
+    for(const row of rows){
+      const item=latest.get(key(row.line));
+      const pendingNow=unresolved.has(key(row.line));
+      const li=element("li","",ul);li.className="history-track";
+      const label=element("span",item.line+(pendingNow?" · Unresolved":item.state==="failed"?" · Failed":item.state==="cancelled"?" · Cancelled":item.state==="dismissed"?" · Dismissed":""),li);
+      label.className=pendingNow?"unresolved":item.feedback==="liked"?"history-liked":item.feedback==="disliked"?"history-disliked":"history-unrated";
+      const select=document.createElement("select");li.append(select);select.setAttribute("aria-label","Musical feedback for "+item.line);
+      for(const [value,name] of [["unrated","Unrated"],["liked","Liked"],["disliked","Not for me"]]){
+        const opt=element("option",name,select);opt.value=value;opt.selected=item.feedback===value;
+      }
+      select.onchange=()=>setMusicalFeedback(item.line,select.value);
+    }
   }
-  if (p.sessions.length) panelButton(history,"Copy previous recommendations",async()=>{
-    try { await navigator.clipboard.writeText([...new Set(p.sessions.flatMap(s=>s.rows.map(r=>r.line)))].join("\n")); notice("Previous recommendations copied."); }
-    catch { notice("Clipboard unavailable. You can select and copy the history manually."); }
-  },true);
+  if(library.length)panelButton(history,"Copy previous recommendations",()=>copyLines(library.map(r=>r.line)),true);
 }
 function openProject(id) {
   if (batchActive) return;

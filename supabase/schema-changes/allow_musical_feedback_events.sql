@@ -1,0 +1,1 @@
+alter table public.recommendations drop constraint recommendations_outcome_check, add constraint recommendations_outcome_check check (outcome in ('added','skipped','not found','unresolved','failed','duplicate','cancelled','dismissed','restored','feedback liked','feedback disliked','feedback cleared'));
