@@ -95,6 +95,14 @@ a { color: #1DB954; }
 .playlist-track-row img { width:44px; height:44px; object-fit:contain; }
 .playlist-track-row > div { flex:1; min-width:0; overflow-wrap:anywhere; }
 .playlist-track-row small { display:block; }
+#playlist-search,#tracks-search,.project-picker input { box-sizing:border-box; width:100%; padding:12px; border:1px solid #555; border-radius:8px; background:#282828; color:#fff; font:inherit; }
+.project-picker { border:1px solid #555; border-radius:8px; padding:12px; margin:8px 0; }
+.project-picker summary { cursor:pointer; overflow-wrap:anywhere; }
+.project-picker input { margin:10px 0; }
+.project-picker-options { max-height:240px; overflow-y:auto; }
+.project-picker-options .project-picker-option { display:block; text-align:left; width:100%; margin:0; padding:12px 8px; border-radius:4px; background:transparent; color:#eee; font-weight:400; overflow-wrap:anywhere; }
+.project-picker-option small { display:block; color:#aaa; }
+.project-picker-options .project-picker-option[aria-pressed="true"] { background:#383838; }
 </style>
 </head>
 <body>
@@ -1019,9 +1027,28 @@ function chooseSpotifyPlaylist(p,linked){
   element("small",match.exact?"Exact name match":"Similar name",suggestion);
   panelButton(suggestion,"Link "+match.project.name,()=>linkProject(match.project));
  }
- element("h4","All existing projects",panel);
+ element("h4","Or choose another project",panel);
  if(!projects.length)element("p","No existing projects.",panel);
- for(const project of projects)panelButton(panel,"Link to "+project.name,()=>linkProject(project),true);
+ else{
+  const picker=element("details","",panel);picker.className="project-picker";
+  const summary=element("summary","Select an existing project",picker);
+  const search=document.createElement("input");search.type="search";search.placeholder="Search projects…";search.setAttribute("aria-label","Search existing projects");picker.append(search);
+  const choices=element("div","",picker);choices.className="project-picker-options";
+  let selectedId=null;
+  const linkButton=element("button","Link selected project",panel);linkButton.type="button";linkButton.disabled=true;
+  linkButton.onclick=()=>{const project=projects.find(x=>x.id===selectedId);if(project)linkProject(project);};
+  function renderChoices(){
+   choices.replaceChildren();const q=search.value.trim().toLowerCase();
+   const matches=projects.filter(x=>x.name.toLowerCase().includes(q)).sort((a,b)=>a.name.localeCompare(b.name));
+   if(!matches.length)element("p","No matching projects.",choices);
+   for(const project of matches){
+    const btn=element("button",project.name,choices);btn.type="button";btn.className="project-picker-option";btn.setAttribute("aria-pressed",String(selectedId===project.id));
+    if(project.link)element("small","Already linked",btn);
+    btn.onclick=()=>{selectedId=project.id;summary.textContent=project.name;linkButton.disabled=false;picker.open=false;renderChoices();};
+   }
+  }
+  search.oninput=renderChoices;renderChoices();
+ }
  panelButton(panel,"Create new discovery project",()=>{openForm("playlist");$("project-name").value=p.name;$("project-link").value=link;});
  panelButton(panel,"Back to playlists",renderSpotifyPlaylists,true);
 }
