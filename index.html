@@ -90,6 +90,11 @@ a { color: #1DB954; }
 .spotify-playlist-row small { display:block; }
 .spotify-playlist-row button { width:auto; flex:0 0 auto; margin:0; padding:10px; }
 .playlist-suggestion { border:1px solid #63d88a; border-radius:10px; padding:12px; margin:8px 0 16px; } .playlist-suggestion small { display:block; color:#63d88a; margin:4px 0; }
+#tracks-heading img { width:76px; height:76px; object-fit:contain; }
+.playlist-track-row { display:flex; align-items:center; gap:10px; padding:10px 0; border-bottom:1px solid #444; }
+.playlist-track-row img { width:44px; height:44px; object-fit:contain; }
+.playlist-track-row > div { flex:1; min-width:0; overflow-wrap:anywhere; }
+.playlist-track-row small { display:block; }
 </style>
 </head>
 <body>
@@ -120,6 +125,7 @@ a { color: #1DB954; }
   <button id="standalone" class="secondary">Quick queue without a project</button>
 
 </section>
+<section id="playlist-tracks" hidden><button id="tracks-back" class="secondary">← Back to project</button><div id="tracks-heading"></div><p id="tracks-status" role="status"></p><input id="tracks-search" type="search" placeholder="Search loaded songs" aria-label="Search playlist tracks"><div id="tracks-list"></div><button id="tracks-more" class="secondary" hidden>Load more tracks</button><button id="tracks-refresh" class="secondary">Refresh tracks</button></section>
 <section id="playlist-browser" hidden><button id="playlist-back" class="secondary">← All projects</button><h2>Your Spotify playlists</h2><p id="playlist-status" role="status"></p><input id="playlist-search" type="search" placeholder="Search your playlists" aria-label="Search your playlists"><div id="spotify-playlist-list"></div><button id="playlist-more" class="secondary" hidden>Load more playlists</button><button id="playlist-refresh" class="secondary">Refresh playlists</button><button id="playlist-reconnect" class="secondary" hidden>Reconnect Spotify to grant playlist access</button><button id="playlist-manual" class="secondary">Enter playlist link manually</button></section>
 <section id="backup-page" hidden>
   <button id="backup-back" class="secondary">← All projects</button>
@@ -220,9 +226,7 @@ async function api(path, method = "GET") {
 
   if (!response.ok) {
     const data = await response.json().catch(() => ({}));
-    throw new Error(
-      data.error?.message || "Spotify error " + response.status
-    );
+    const error=new Error(data.error?.message || "Spotify error " + response.status);error.status=response.status;throw error;
   }
 
   if (method === "POST" || response.status === 204) {
@@ -631,6 +635,7 @@ function element(tag, value, parent) {
 }
 function showHome() {
   if (batchActive) return;
+  closePlaylistTracks();
   activeProject = null;
   $("playlist-browser").hidden=true;
   $("backup-page").hidden = true;
@@ -802,6 +807,7 @@ function renderProject() {
   const p = projects.find(x=>x.id===activeProject);
   if (!p) { element("h2","Quick queue",context); return; }
   element("h2",p.name,context);
+  if(playlistId(p.link))panelButton(context,"View Spotify playlist tracks",()=>openPlaylistTracks(p),true);
   const discovery=element("div","",context);
   const library=recommendationLibrary(p.sessions);
 
@@ -890,6 +896,7 @@ function renderProject() {
 }
 function openProject(id) {
   if (batchActive) return;
+  closePlaylistTracks();
   activeProject = id; $("home").hidden = true; $("project-form").hidden = true; $("workspace").hidden = false;
   renderProject();
 }
@@ -900,6 +907,72 @@ function recordSession(id, rows) {
   if (persist(next)) renderProject();
   else notice("Queue results are shown below, but this session could not be saved.");
 }
+let trackView=null,trackGeneration=0;
+function closePlaylistTracks(){
+ trackGeneration++;trackView=null;$("playlist-tracks").hidden=true;$("tracks-list").replaceChildren();$("tracks-heading").replaceChildren();$("tracks-search").value="";$("tracks-status").textContent="";
+}
+function spotifyLink(parent,label,type,id){
+ if(!/^[A-Za-z0-9]{22}$/.test(id||""))return element("span",label,parent);
+ const a=element("a",label,parent);a.href="https://open.spotify.com/"+type+"/"+id;a.target="_blank";a.rel="noopener noreferrer";return a;
+}
+function spotifyArtwork(parent,images){
+ const url=images?.[0]?.url;if(typeof url!=="string"||!url.startsWith("https://"))return;
+ const img=document.createElement("img");img.src=url;img.alt="";img.loading="lazy";parent.append(img);
+}
+function playlistItem(row){return row?.item??row?.track??null;}
+function renderPlaylistTracks(){
+ const v=trackView;if(!v)return;
+ const list=$("tracks-list");list.replaceChildren();
+ const q=$("tracks-search").value.trim().toLowerCase();
+ let visible=0;
+ for(const [index,row] of v.rows.entries()){
+  const t=playlistItem(row),artists=(t?.artists||[]).map(a=>a.name).join(", "),album=t?.album?.name||t?.show?.name||"";
+  if(q&&![t?.name,artists,album].join(" ").toLowerCase().includes(q))continue;
+  visible++;
+  const item=element("div","",list);item.className="playlist-track-row";
+  element("small",String(index+1),item);
+  spotifyArtwork(item,t?.album?.images||t?.images);
+  const info=element("div","",item);
+  spotifyLink(info,t?.name||"Unavailable track",t?.type==="episode"?"episode":"track",t?.id);
+  element("small",[artists,album].filter(Boolean).join(" · ")||(t?"Local or unavailable metadata":"Unavailable on Spotify"),info);
+ }
+ if(!visible)element("p",q?"No matching loaded tracks.":v.rows.length?"No visible tracks.":"No tracks loaded.",list);
+ $("tracks-more").hidden=!v.more;$("tracks-more").disabled=v.busy;
+ $("tracks-status").textContent=v.rows.length+" of "+(v.total??"?")+" playlist items loaded"+(q?" · "+visible+" matching":"");
+}
+async function loadPlaylistTracks(reset=false){
+ const v=trackView;if(!v||v.busy)return;
+ const generation=trackGeneration,owner=accountId;
+ const valid=()=>trackView===v&&generation===trackGeneration&&owner===accountId;
+ v.busy=true;$("tracks-more").disabled=true;$("tracks-refresh").disabled=true;$("tracks-status").textContent="Loading playlist tracks…";
+ try{
+  if(reset){
+   v.rows=[];v.offset=0;v.more=true;v.total=null;$("tracks-list").replaceChildren();
+   const meta=await api("playlists/"+v.id+"?fields=id,name,images");
+   if(!valid())return;
+   const heading=$("tracks-heading");heading.replaceChildren();spotifyArtwork(heading,meta.images);element("h2",meta.name||v.name,heading);spotifyLink(heading,"Open playlist in Spotify","playlist",v.id);
+  }
+  const data=await api("playlists/"+v.id+"/items?limit=50&offset="+v.offset+"&additional_types=track,episode");
+  if(!valid())return;
+  const rows=Array.isArray(data.items)?data.items:[];
+  v.rows.push(...rows);v.offset+=rows.length;v.total=data.total??v.offset;v.more=!!data.next&&rows.length>0;
+  renderPlaylistTracks();
+ }catch(e){
+  if(!valid())return;
+  $("tracks-status").textContent=e.status===403?"Spotify only permits viewing tracks in playlists you own or collaborate on. Open the playlist in Spotify instead.":e.status===429?"Spotify request limit reached. Try again later.":e.status===401?"Spotify authorization expired. Reconnect Spotify and retry.":"Could not load playlist tracks. Refresh to retry.";
+ }finally{if(valid()){v.busy=false;$("tracks-more").disabled=false;$("tracks-refresh").disabled=false;}}
+}
+function openPlaylistTracks(p){
+ if(batchActive||!playlistId(p.link))return;
+ closePlaylistTracks();trackView={id:playlistId(p.link),name:p.name,project:p.id,rows:[],offset:0,total:null,more:false,busy:false};
+ $("workspace").hidden=true;$("playlist-tracks").hidden=false;$("tracks-more").hidden=true;$("tracks-refresh").disabled=false;
+ const heading=$("tracks-heading");element("h2",p.name,heading);spotifyLink(heading,"Open playlist in Spotify","playlist",trackView.id);
+ loadPlaylistTracks(true);
+}
+$("tracks-back").onclick=()=>{const id=trackView?.project;closePlaylistTracks();if(id)openProject(id);else showHome();};
+$("tracks-search").oninput=renderPlaylistTracks;
+$("tracks-more").onclick=()=>loadPlaylistTracks();
+$("tracks-refresh").onclick=()=>loadPlaylistTracks(true);
 let playlistRows=[],playlistOffset=0,playlistMore=true,playlistBusy=false,playlistGeneration=0,playlistReturnForm=false,playlistDraft=null;
 function playlistId(link){return (link||"").match(/open\.spotify\.com\/(?:intl-[a-z-]+\/)?playlist\/([A-Za-z0-9]{22})/i)?.[1]||"";}
 function renderSpotifyPlaylists(){
@@ -1012,7 +1085,7 @@ async function initializeCloud(){
  cloud=window.supabase.createClient("https://zqrlxetqjnqzmoqrxcri.supabase.co","sb_publishable_dIw0KaO1Fe_790inVyFKsw_3LXUgKyF",{auth:{flowType:"pkce",detectSessionInUrl:false,storageKey:"queue-assistant.cloud-auth.v1"}});
  function showSession(session){
  $("welcome").hidden=!!session;$("signed-in-app").hidden=!session;$("profile-toggle").hidden=!session;$("account-panel").hidden=true;$("profile-toggle").setAttribute("aria-expanded","false");$("connection-alert").hidden=true;$("welcome-login").disabled=false;
- if(accountId!==(session?.user.id||null)){playlistGeneration++;playlistRows=[];playlistBusy=false;$("playlist-browser").hidden=true;$("spotify-playlist-list").replaceChildren();playlistDraft=null;}
+ if(accountId!==(session?.user.id||null)){closePlaylistTracks();playlistGeneration++;playlistRows=[];playlistBusy=false;$("playlist-browser").hidden=true;$("spotify-playlist-list").replaceChildren();playlistDraft=null;}
  accountId=session?.user.id||null;
  switchProjectAccount(accountId);
  const saved=credentials();
