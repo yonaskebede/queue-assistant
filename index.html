@@ -84,6 +84,11 @@ a { color: #1DB954; }
 .recommendation-count span { margin-right:4px; }
 .recommendation-count .count-circle { width:44px; height:44px; flex:0 0 44px; padding:0; margin:0; border-radius:50%; border:1px solid #777; background:transparent; color:#ddd; font-weight:600; }
 .recommendation-count .count-circle[aria-pressed="true"] { background:#1DB954; border-color:#1DB954; color:#102518; }
+.spotify-playlist-row { display:flex; align-items:center; gap:10px; padding:10px 0; border-bottom:1px solid #444; }
+.spotify-playlist-row img { width:48px; height:48px; object-fit:cover; border-radius:6px; }
+.spotify-playlist-row > div { flex:1; min-width:0; overflow-wrap:anywhere; }
+.spotify-playlist-row small { display:block; }
+.spotify-playlist-row button { width:auto; flex:0 0 auto; margin:0; padding:10px; }
 </style>
 </head>
 <body>
@@ -109,10 +114,12 @@ a { color: #1DB954; }
   <div class="project-card"><h2>Explore a mood</h2><p>Turn a feeling into a music collection.</p><button id="mood">Start mood project</button></div>
   <h2>Your crates</h2>
   <div id="project-list"></div>
+  <h2>Your Spotify playlists</h2><button id="browse-playlists" class="secondary">Browse Spotify playlists</button>
   
   <button id="standalone" class="secondary">Quick queue without a project</button>
 
 </section>
+<section id="playlist-browser" hidden><button id="playlist-back" class="secondary">← All projects</button><h2>Your Spotify playlists</h2><p id="playlist-status" role="status"></p><input id="playlist-search" type="search" placeholder="Search your playlists" aria-label="Search your playlists"><div id="spotify-playlist-list"></div><button id="playlist-more" class="secondary" hidden>Load more playlists</button><button id="playlist-refresh" class="secondary">Refresh playlists</button><button id="playlist-reconnect" class="secondary" hidden>Reconnect Spotify to grant playlist access</button><button id="playlist-manual" class="secondary">Enter playlist link manually</button></section>
 <section id="backup-page" hidden>
   <button id="backup-back" class="secondary">← All projects</button>
   <h2>Backup &amp; transfer</h2>
@@ -125,7 +132,7 @@ a { color: #1DB954; }
   <h2 id="form-title"></h2>
   <label>Project name<input id="project-name" required maxlength="120"></label>
   <label>Musical direction<textarea id="project-direction" required maxlength="4000" placeholder="Describe the mood, styles or example songs"></textarea></label>
-  <label>Spotify playlist link (optional)<input id="project-link" type="url" placeholder="https://open.spotify.com/playlist/…"></label>
+  <button type="button" id="form-browse" class="secondary">Choose Spotify playlist</button><label>Spotify playlist link (optional)<input id="project-link" type="url" placeholder="https://open.spotify.com/playlist/…"></label>
   <button type="submit">Save project</button>
   <button type="button" id="form-back" class="secondary">Cancel</button>
 </form>
@@ -161,7 +168,7 @@ Loud Places — Jamie xx"></textarea>
 <script>
 const clientId = "83ce16cb4f4449acb0fdcd3b78c1c294";
 const redirect = "https://yonaskebede.github.io/queue-assistant/";
-const scope = "user-modify-playback-state user-read-playback-state";
+const scope = "user-modify-playback-state user-read-playback-state playlist-read-private playlist-read-collaborative";
 
 const $ = id => document.getElementById(id);
 const log = message => {
@@ -624,6 +631,7 @@ function element(tag, value, parent) {
 function showHome() {
   if (batchActive) return;
   activeProject = null;
+  $("playlist-browser").hidden=true;
   $("backup-page").hidden = true;
   $("workspace").hidden = true; $("project-form").hidden = true; $("home").hidden = false;
   const list = $("project-list"); list.replaceChildren();
@@ -704,6 +712,7 @@ $("backup-file").onchange=async()=>{
 };
 function openForm(kind, edit = false) {
   if (!storageOK) { notice("Project storage unavailable."); return; }
+  $("playlist-browser").hidden=true;
   formKind = kind; editing = edit;
   const p = edit ? projects.find(x=>x.id===activeProject) : null;
   $("home").hidden = true; $("workspace").hidden = true; $("project-form").hidden = false;
@@ -890,7 +899,79 @@ function recordSession(id, rows) {
   if (persist(next)) renderProject();
   else notice("Queue results are shown below, but this session could not be saved.");
 }
-$("expand").onclick = ()=>openForm("playlist");
+let playlistRows=[],playlistOffset=0,playlistMore=true,playlistBusy=false,playlistGeneration=0,playlistReturnForm=false,playlistDraft=null;
+function playlistId(link){return (link||"").match(/open\.spotify\.com\/(?:intl-[a-z-]+\/)?playlist\/([A-Za-z0-9]{22})/i)?.[1]||"";}
+function renderSpotifyPlaylists(){
+ const list=$("spotify-playlist-list");list.replaceChildren();
+ const q=$("playlist-search").value.trim().toLowerCase();
+ for(const p of playlistRows.filter(p=>p.name.toLowerCase().includes(q))){
+  const row=element("div","",list);row.className="spotify-playlist-row";
+  const url=p.images?.[0]?.url;
+  if(typeof url==="string"&&url.startsWith("https://")){const img=document.createElement("img");img.src=url;img.alt="";img.loading="lazy";row.append(img);}
+  const info=element("div","",row);element("strong",p.name,info);
+  const linked=projects.find(x=>playlistId(x.link)===p.id);
+  element("small",linked?"Linked to "+linked.name:"Spotify playlist",info);
+  const btn=element("button",playlistReturnForm?"Select":linked?"Open project":"Link playlist",row);btn.type="button";btn.className="secondary";
+  btn.onclick=()=>chooseSpotifyPlaylist(p,linked);
+ }
+ $("playlist-more").hidden=!playlistMore;
+}
+function chooseSpotifyPlaylist(p,linked){
+ const link="https://open.spotify.com/playlist/"+p.id;
+ if(playlistReturnForm){
+  const draft=playlistDraft;openForm(draft.kind,draft.editing);
+  $("project-name").value=draft.name||p.name;$("project-direction").value=draft.direction;$("project-link").value=link;return;
+ }
+ if(linked){$("playlist-browser").hidden=true;openProject(linked.id);return;}
+ const panel=$("spotify-playlist-list");panel.replaceChildren();element("h3","Link "+p.name,panel);
+ panelButton(panel,"Create new discovery project",()=>{openForm("playlist");$("project-name").value=p.name;$("project-link").value=link;});
+ for(const project of projects){
+  panelButton(panel,"Link to "+project.name,()=>{
+   if(project.link&&playlistId(project.link)!==p.id&&!confirm("Replace the existing playlist link for "+project.name+"?"))return;
+   if(persist(projects.map(x=>x.id===project.id?{...x,link}:x))){$("playlist-browser").hidden=true;openProject(project.id);notice("Spotify playlist linked.");}
+  },true);
+ }
+ panelButton(panel,"Back to playlists",renderSpotifyPlaylists,true);
+}
+async function loadSpotifyPlaylists(reset=false){
+ if(playlistBusy&&!reset)return;
+ if(reset){playlistGeneration++;playlistRows=[];playlistOffset=0;playlistMore=true;}
+ const generation=playlistGeneration,owner=accountId;
+ playlistBusy=true;$("playlist-status").textContent="Loading Spotify playlists…";$("playlist-reconnect").hidden=true;
+ try{
+  const data=await api("me/playlists?limit=50&offset="+playlistOffset);
+  if(generation!==playlistGeneration||owner!==accountId)return;
+  const items=Array.isArray(data.items)?data.items:[];
+  for(const p of items)if(p&&/^[A-Za-z0-9]{22}$/.test(p.id)&&typeof p.name==="string"&&!playlistRows.some(x=>x.id===p.id))playlistRows.push(p);
+  playlistOffset+=items.length;playlistMore=!!data.next&&items.length>0;
+  $("playlist-status").textContent=playlistRows.length+" playlists loaded"+(playlistMore?" · Load more to search additional playlists":"");
+  renderSpotifyPlaylists();
+ }catch(e){
+  if(generation!==playlistGeneration||owner!==accountId)return;
+  $("playlist-status").textContent="Could not load playlists. Reconnect Spotify to approve playlist permissions, or refresh to retry.";
+  $("playlist-reconnect").hidden=false;
+ }finally{if(generation===playlistGeneration)playlistBusy=false;}
+}
+function browseSpotifyPlaylists(fromForm=false){
+ if(batchActive)return;
+ playlistReturnForm=fromForm;
+ playlistDraft=fromForm?{kind:formKind,editing,name:$("project-name").value,direction:$("project-direction").value,link:$("project-link").value}:null;
+ $("home").hidden=true;$("workspace").hidden=true;$("project-form").hidden=true;$("playlist-browser").hidden=false;
+ $("playlist-search").value="";$("spotify-playlist-list").replaceChildren();loadSpotifyPlaylists(true);
+}
+function leavePlaylistBrowser(){
+ $("playlist-browser").hidden=true;playlistGeneration++;playlistBusy=false;
+ if(playlistReturnForm&&playlistDraft){const d=playlistDraft;openForm(d.kind,d.editing);$("project-name").value=d.name;$("project-direction").value=d.direction;$("project-link").value=d.link;}else showHome();
+}
+$("browse-playlists").onclick=()=>browseSpotifyPlaylists();
+$("expand").onclick=()=>browseSpotifyPlaylists();
+$("form-browse").onclick=()=>browseSpotifyPlaylists(true);
+$("playlist-back").onclick=leavePlaylistBrowser;
+$("playlist-search").oninput=renderSpotifyPlaylists;
+$("playlist-more").onclick=()=>loadSpotifyPlaylists();
+$("playlist-refresh").onclick=()=>loadSpotifyPlaylists(true);
+$("playlist-reconnect").onclick=authorize;
+$("playlist-manual").onclick=()=>{if(playlistReturnForm)leavePlaylistBrowser();else openForm("playlist");};
 $("mood").onclick = ()=>openForm("mood");
 $("standalone").onclick = ()=>openProject(null);
 $("home-back").onclick = ()=>{ if (!batchActive) { resetBatch(); showHome(); } };
@@ -912,6 +993,7 @@ async function initializeCloud(){
  cloud=window.supabase.createClient("https://zqrlxetqjnqzmoqrxcri.supabase.co","sb_publishable_dIw0KaO1Fe_790inVyFKsw_3LXUgKyF",{auth:{flowType:"pkce",detectSessionInUrl:false,storageKey:"queue-assistant.cloud-auth.v1"}});
  function showSession(session){
  $("welcome").hidden=!!session;$("signed-in-app").hidden=!session;$("profile-toggle").hidden=!session;$("account-panel").hidden=true;$("profile-toggle").setAttribute("aria-expanded","false");$("connection-alert").hidden=true;$("welcome-login").disabled=false;
+ if(accountId!==(session?.user.id||null)){playlistGeneration++;playlistRows=[];playlistBusy=false;$("playlist-browser").hidden=true;$("spotify-playlist-list").replaceChildren();playlistDraft=null;}
  accountId=session?.user.id||null;
  switchProjectAccount(accountId);
  const saved=credentials();
