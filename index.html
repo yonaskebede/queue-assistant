@@ -89,6 +89,7 @@ a { color: #1DB954; }
 .spotify-playlist-row > div { flex:1; min-width:0; overflow-wrap:anywhere; }
 .spotify-playlist-row small { display:block; }
 .spotify-playlist-row button { width:auto; flex:0 0 auto; margin:0; padding:10px; }
+.playlist-suggestion { border:1px solid #63d88a; border-radius:10px; padding:12px; margin:8px 0 16px; } .playlist-suggestion small { display:block; color:#63d88a; margin:4px 0; }
 </style>
 </head>
 <body>
@@ -916,6 +917,15 @@ function renderSpotifyPlaylists(){
  }
  $("playlist-more").hidden=!playlistMore;
 }
+function bestPlaylistProject(name, candidates){
+ const norm=s=>s.normalize("NFKD").toLowerCase().replace(/\p{M}/gu,"").replace(/[^\p{L}\p{N}]/gu,"");
+ const a=norm(name);if(!a)return null;
+ function distance(a,b){let row=Array.from({length:b.length+1},(_,i)=>i);for(let i=1;i<=a.length;i++){let next=[i];for(let j=1;j<=b.length;j++)next[j]=Math.min(next[j-1]+1,row[j]+1,row[j-1]+(a[i-1]===b[j-1]?0:1));row=next;}return row[b.length];}
+ const ranked=candidates.filter(project=>!project.link).map(project=>{const b=norm(project.name);return {project,exact:a===b,score:b?1-distance(a,b)/Math.max(a.length,b.length):0};}).sort((x,y)=>y.score-x.score);
+ const first=ranked[0],second=ranked[1];
+ if(!first||(!first.exact&&(a.length<5||first.score<0.8))||(second&&first.score-second.score<0.08))return null;
+ return first;
+}
 function chooseSpotifyPlaylist(p,linked){
  const link="https://open.spotify.com/playlist/"+p.id;
  if(playlistReturnForm){
@@ -924,13 +934,22 @@ function chooseSpotifyPlaylist(p,linked){
  }
  if(linked){$("playlist-browser").hidden=true;openProject(linked.id);return;}
  const panel=$("spotify-playlist-list");panel.replaceChildren();element("h3","Link "+p.name,panel);
- panelButton(panel,"Create new discovery project",()=>{openForm("playlist");$("project-name").value=p.name;$("project-link").value=link;});
- for(const project of projects){
-  panelButton(panel,"Link to "+project.name,()=>{
+ const linkProject=project=>{
    if(project.link&&playlistId(project.link)!==p.id&&!confirm("Replace the existing playlist link for "+project.name+"?"))return;
    if(persist(projects.map(x=>x.id===project.id?{...x,link}:x))){$("playlist-browser").hidden=true;openProject(project.id);notice("Spotify playlist linked.");}
-  },true);
+ };
+ const match=bestPlaylistProject(p.name,projects);
+ if(match){
+  element("h4","Suggested match",panel);
+  const suggestion=element("div","",panel);suggestion.className="playlist-suggestion";
+  element("strong",match.project.name,suggestion);
+  element("small",match.exact?"Exact name match":"Similar name",suggestion);
+  panelButton(suggestion,"Link "+match.project.name,()=>linkProject(match.project));
  }
+ element("h4","All existing projects",panel);
+ if(!projects.length)element("p","No existing projects.",panel);
+ for(const project of projects)panelButton(panel,"Link to "+project.name,()=>linkProject(project),true);
+ panelButton(panel,"Create new discovery project",()=>{openForm("playlist");$("project-name").value=p.name;$("project-link").value=link;});
  panelButton(panel,"Back to playlists",renderSpotifyPlaylists,true);
 }
 async function loadSpotifyPlaylists(reset=false){
