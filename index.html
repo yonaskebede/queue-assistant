@@ -103,6 +103,7 @@ a { color: #1DB954; }
 .project-picker-options .project-picker-option { display:block; text-align:left; width:100%; margin:0; padding:12px 8px; border-radius:4px; background:transparent; color:#eee; font-weight:400; overflow-wrap:anywhere; }
 .project-picker-option small { display:block; color:#aaa; }
 .project-picker-options .project-picker-option[aria-pressed="true"] { background:#383838; }
+.feedback-controls .playlist-save { font-size:24px; line-height:20px; color:#63d88a; border-color:#555; } .feedback-controls { flex-wrap:wrap; } .feedback-controls > small { flex-basis:100%; font-size:12px; }
 </style>
 </head>
 <body>
@@ -183,7 +184,7 @@ Loud Places — Jamie xx"></textarea>
 <script>
 const clientId = "83ce16cb4f4449acb0fdcd3b78c1c294";
 const redirect = "https://yonaskebede.github.io/queue-assistant/";
-const scope = "user-modify-playback-state user-read-playback-state playlist-read-private playlist-read-collaborative";
+const scope = "user-modify-playback-state user-read-playback-state playlist-read-private playlist-read-collaborative playlist-modify-public playlist-modify-private";
 
 const $ = id => document.getElementById(id);
 const log = message => {
@@ -221,14 +222,15 @@ async function accessToken(force=false){
  }
  return renewal;
 }
-async function api(path, method = "GET") {
+async function api(path, method = "GET", body = undefined) {
   const token = await accessToken();
 
   const response = await fetch(
     "https://api.spotify.com/v1/" + path,
     {
       method,
-      headers: { Authorization: "Bearer " + token }
+      headers: { Authorization: "Bearer " + token, ...(body===undefined?{}:{"Content-Type":"application/json"}) },
+      ...(body===undefined?{}:{body:JSON.stringify(body)})
     }
   );
 
@@ -890,13 +892,16 @@ function renderProject() {
       const controls=element("div","",li);controls.className="feedback-controls";controls.setAttribute("role","group");controls.setAttribute("aria-label","Musical feedback for "+item.line);
       for(const [value,name,path] of [
         ["liked","Liked","M7 10v12H3V10z M7 10l5-8c3 0 3 3 2 7h5a2 2 0 0 1 2 2l-2 9a2 2 0 0 1-2 2H7"],
-        ["unrated","Unrated","M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18"],
         ["disliked","Not for me","M7 14V2H3v12z M7 14l5 8c3 0 3-3 2-7h5a2 2 0 0 0 2-2l-2-9a2 2 0 0 0-2-2H7"]
       ]){
         const btn=element("button","",controls);btn.type="button";btn.className="feedback-button feedback-"+value;btn.title=name;btn.setAttribute("aria-label",name+" — "+item.line);btn.setAttribute("aria-pressed",String(item.feedback===value));
         const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");svg.setAttribute("viewBox","0 0 24 24");svg.setAttribute("aria-hidden","true");svg.setAttribute("fill","none");svg.setAttribute("stroke","currentColor");svg.setAttribute("stroke-width","1.7");svg.setAttribute("stroke-linejoin","round");svg.setAttribute("stroke-linecap","round");
         const shape=document.createElementNS("http://www.w3.org/2000/svg","path");shape.setAttribute("d",path);svg.append(shape);btn.append(svg);
-        btn.onclick=()=>{if(item.feedback!==value)setMusicalFeedback(item.line,value);};
+        btn.onclick=()=>setMusicalFeedback(item.line,item.feedback===value?"unrated":value);
+      }
+      if(playlistId(p.link)){
+       const save=element("button","+",controls);save.type="button";save.className="feedback-button playlist-save";save.title="Add to Spotify playlist";save.setAttribute("aria-label","Add "+item.line+" to Spotify playlist");
+       save.onclick=()=>saveRecommendationToPlaylist(p,item.line,save);
       }
     }
   }
@@ -914,6 +919,44 @@ function recordSession(id, rows) {
   const next = projects.map(p=>p.id===id ? {...p,sessions:[...p.sessions,session]} : p);
   if (persist(next)) renderProject();
   else notice("Queue results are shown below, but this session could not be saved.");
+}
+let playlistSaveBusy=false;
+async function saveRecommendationToPlaylist(project,line,button){
+ if(batchActive||playlistSaveBusy)return;
+ const owner=accountId,id=playlistId(project.link);
+ if(!owner||!id)return;
+ const valid=()=>accountId===owner&&activeProject===project.id&&playlistId(projects.find(p=>p.id===project.id)?.link)===id;
+ playlistSaveBusy=true;batchActive=true;button.disabled=true;button.textContent="…";
+ const queue=$("queue"),login=$("login"),back=$("home-back");queue.disabled=login.disabled=back.disabled=true;
+ const status=element("small","Finding Spotify track…",button.parentElement);status.setAttribute("role","status");
+ try{
+  let track=await findTrack(line);if(!valid())return;
+  if(track?.choices||!track)track=await chooseTrack(line,track?.choices||[],"Choose track to save",true);
+  if(!valid())return;
+  if(!track){status.textContent="No track selected.";return;}
+  if(!/^spotify:track:[A-Za-z0-9]{22}$/.test(track.uri))throw Error("Invalid Spotify track.");
+  if(!confirm("Add "+trackLabel(track)+" to the linked Spotify playlist for "+project.name+"?")){status.textContent="Cancelled.";return;}
+  status.textContent="Checking playlist for duplicates…";
+  let offset=0,more=true;
+  while(more){
+   const page=await api("playlists/"+id+"/items?limit=50&offset="+offset);
+   if(!valid())return;
+   const rows=page.items;if(!Array.isArray(rows))throw Error("Could not verify playlist contents.");
+   if(rows.some(row=>{const t=playlistItem(row);return t?.uri===track.uri||t?.linked_from?.uri===track.uri||(track.linked_from?.uri&&t?.uri===track.linked_from.uri);})){button.textContent="✓";status.textContent="Already in playlist.";return;}
+   if(page.next&&!rows.length)throw Error("Incomplete playlist response.");
+   offset+=rows.length;more=!!page.next;
+  }
+  if(!valid())return;
+  status.textContent="Saving to Spotify…";
+  await api("playlists/"+id+"/items","POST",{uris:[track.uri]});
+  if(!valid())return;
+  button.textContent="✓";status.textContent="Saved to Spotify playlist.";
+ }catch(e){
+  if(valid())status.textContent=e.status===403?"Playlist access denied. Reconnect Spotify to approve write permissions, and check that you can edit this playlist.":e.status===429?"Spotify request limit reached. Try again later.":"Could not confirm save. Retry to check for duplicates before adding.";
+ }finally{
+  playlistSaveBusy=false;batchActive=false;button.disabled=false;if(button.textContent!=="✓")button.textContent="+";
+  queue.disabled=!spotifyConnected;login.disabled=false;back.disabled=false;
+ }
 }
 let trackView=null,trackGeneration=0;
 function closePlaylistTracks(){
