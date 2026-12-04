@@ -920,6 +920,16 @@ function recordSession(id, rows) {
   if (persist(next)) renderProject();
   else notice("Queue results are shown below, but this session could not be saved.");
 }
+function recordingDuplicate(a,b){
+ if(!a||!b)return "";
+ const uris=t=>[t.uri,t.linked_from?.uri].filter(Boolean);
+ if(uris(a).some(u=>uris(b).includes(u)))return "exact";
+ const code=t=>t.external_ids?.isrc?.trim().toUpperCase();
+ if(code(a)&&code(a)===code(b))return "recording";
+ const title=t=>normalize((t.name||"").replace(/\s*[([]\s*(?:feat\.?|ft\.?|featuring)\s+[^)\]]+[)\]]/gi,"").replace(/\s+(?:feat\.?|ft\.?|featuring)\s+.*$/i,""));
+ const artist=t=>normalize(t.artists?.[0]?.name||"");
+ return title(a)&&title(a)===title(b)&&artist(a)&&artist(a)===artist(b)?"possible":"";
+}
 let playlistSaveBusy=false;
 async function saveRecommendationToPlaylist(project,line,button){
  if(batchActive||playlistSaveBusy)return;
@@ -935,18 +945,24 @@ async function saveRecommendationToPlaylist(project,line,button){
   if(!valid())return;
   if(!track){status.textContent="No track selected.";return;}
   if(!/^spotify:track:[A-Za-z0-9]{22}$/.test(track.uri))throw Error("Invalid Spotify track.");
+  if(!track.artists?.length){track=await api("tracks/"+track.uri.split(":")[2]);if(!valid())return;}
   if(!confirm("Add "+trackLabel(track)+" to the linked Spotify playlist for "+project.name+"?")){status.textContent="Cancelled.";return;}
   status.textContent="Checking playlist for duplicates…";
-  let offset=0,more=true;
+  let offset=0,more=true,possible=null;
   while(more){
    const page=await api("playlists/"+id+"/items?limit=50&offset="+offset);
    if(!valid())return;
    const rows=page.items;if(!Array.isArray(rows))throw Error("Could not verify playlist contents.");
-   if(rows.some(row=>{const t=playlistItem(row);return t?.uri===track.uri||t?.linked_from?.uri===track.uri||(track.linked_from?.uri&&t?.uri===track.linked_from.uri);})){button.textContent="✓";status.textContent="Already in playlist.";return;}
+   for(const row of rows){
+    const t=playlistItem(row),match=recordingDuplicate(track,t);
+    if(match==="exact"||match==="recording"){button.textContent="✓";status.textContent=match==="exact"?"Already in playlist.":"Same recording already in playlist: "+trackLabel(t);return;}
+    if(match==="possible"&&!possible)possible=t;
+   }
    if(page.next&&!rows.length)throw Error("Incomplete playlist response.");
    offset+=rows.length;more=!!page.next;
   }
   if(!valid())return;
+  if(possible&&!confirm("Possible duplicate already in playlist:\n"+trackLabel(possible)+"\n"+(possible.album?.name||"")+"\n\nAdd this alternate version anyway?")){status.textContent="Possible duplicate — not added.";return;}
   status.textContent="Saving to Spotify…";
   await api("playlists/"+id+"/items","POST",{uris:[track.uri]});
   if(!valid())return;
