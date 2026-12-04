@@ -104,11 +104,18 @@ a { color: #1DB954; }
 .project-picker-option small { display:block; color:#aaa; }
 .project-picker-options .project-picker-option[aria-pressed="true"] { background:#383838; }
 .feedback-controls .playlist-save { font-size:24px; line-height:20px; color:#63d88a; border-color:#555; } .feedback-controls { flex-wrap:wrap; } .feedback-controls > small { flex-basis:100%; font-size:12px; }
+ .brand-bar #brand-home { display:inline-flex; align-items:center; gap:10px; width:auto; min-height:44px; height:auto; margin:0; padding:0 4px 0 0; border-radius:6px; background:transparent; color:inherit; font:inherit; letter-spacing:inherit; }
+#brand-home:focus-visible { outline:2px solid #1db954; outline-offset:4px; }
+#home-faq { margin-top:28px; border-top:1px solid #383838; padding:16px 0; color:#aaa; }
+#home-faq summary { cursor:pointer; padding:8px 0; }
+#home-faq > details { margin-left:12px; }
+#home-faq p { font-size:14px; margin:4px 0 12px; }
+#home-back { margin-top:24px; }
 </style>
 </head>
 <body>
 
-<header class="brand-bar"><span class="brand-mark" aria-hidden="true">◉</span><strong>crated.</strong><button id="profile-toggle" type="button" aria-label="Account menu" aria-expanded="false" hidden>♙</button></header>
+<header class="brand-bar"><button id="brand-home" type="button" aria-label="Crated home"><span class="brand-mark" aria-hidden="true">◉</span><strong>crated.</strong></button><button id="profile-toggle" type="button" aria-label="Account menu" aria-expanded="false" hidden>♙</button></header>
 <section id="welcome">
  <svg class="welcome-art" viewBox="0 0 180 130" aria-hidden="true"><circle cx="90" cy="49" r="45" fill="#292929" stroke="#666"/><g fill="none" stroke="#484848"><circle cx="90" cy="49" r="36"/><circle cx="90" cy="49" r="29"/><circle cx="90" cy="49" r="21"/></g><circle cx="90" cy="49" r="13" fill="#1db954"/><circle cx="90" cy="49" r="3" fill="#121212"/><path d="M34 62H146L139 119H41Z" fill="#252525" stroke="#777"/><path d="M53 73V108M72 73V108M90 73V108M108 73V108M127 73V108" stroke="#555" stroke-width="6"/></svg>
  <h1>Good music is worth digging for.</h1><p>Discover new music, develop your playlists and keep track of every find.</p>
@@ -132,6 +139,7 @@ a { color: #1DB954; }
   <h2>Your Spotify playlists</h2><button id="browse-playlists" class="secondary">Browse Spotify playlists</button>
   
   <button id="standalone" class="secondary">Quick queue without a project</button>
+  <details id="home-faq"><summary>FAQ</summary><details><summary>How are recommendations generated?</summary><p>The discovery prompt uses your current musical direction, musical feedback and previous exclusions automatically. Copy it into your AI assistant to generate recommendations.</p></details><details><summary>Does liking a song save it to Spotify?</summary><p>No. Musical feedback and playlist additions are separate. Use the plus button to save a recommendation to a linked playlist.</p></details></details>
 
 </section>
 <section id="playlist-tracks" hidden><button id="tracks-back" class="secondary">← Back to project</button><div id="tracks-heading"></div><p id="tracks-status" role="status"></p><input id="tracks-search" type="search" placeholder="Search loaded songs" aria-label="Search playlist tracks"><div id="tracks-list"></div><button id="tracks-more" class="secondary" hidden>Load more tracks</button><button id="tracks-refresh" class="secondary">Refresh tracks</button></section>
@@ -153,7 +161,6 @@ a { color: #1DB954; }
   <button type="button" id="form-back" class="secondary">Cancel</button>
 </form>
 <section id="workspace" hidden>
-<button id="home-back" class="secondary">← All projects</button>
 <div id="project-context"></div>
 <textarea id="songs"
 placeholder="Paste song titles and artists or Spotify track links, one per line:
@@ -167,6 +174,7 @@ Loud Places — Jamie xx"></textarea>
 <p id="status" aria-live="polite"></p>
 <section id="batch-result" hidden></section>
 <div id="project-history"></div>
+<button id="home-back" class="secondary">← All projects</button>
 </section>
 <dialog id="picker" aria-labelledby="picker-title" aria-describedby="picker-query">
   <h2 id="picker-title">Choose your track</h2>
@@ -839,7 +847,7 @@ function renderProject() {
     catch{promptPreview.open=true;promptText.focus();promptText.select();notice("Select and copy the generated prompt manually.");}
   });
   discovery.append(promptPreview);element("summary","View generated prompt",promptPreview);promptPreview.append(promptText);
-  element("p","Uses your current direction, musical feedback and previous exclusions automatically.",discovery);
+
   const current=element("div","",context);
   element("h3","Current musical direction",current);
   element("p",p.direction,current);
@@ -1152,7 +1160,16 @@ $("playlist-reconnect").onclick=authorize;
 $("playlist-manual").onclick=()=>{if(playlistReturnForm)leavePlaylistBrowser();else openForm("playlist");};
 $("mood").onclick = ()=>openForm("mood");
 $("standalone").onclick = ()=>openProject(null);
-$("home-back").onclick = ()=>{ if (!batchActive) { resetBatch(); showHome(); } };
+function navigateHome(){
+ if(batchActive)return;
+ if(!$("project-form").hidden&&!confirm("Leave this project form without saving?"))return;
+ if(!$("workspace").hidden&&!$("songs").hidden&&$("songs").value.trim()&&!confirm("Leave this project and clear the pasted songs?"))return;
+ playlistGeneration++;playlistBusy=false;playlistDraft=null;playlistReturnForm=false;
+ $("account-panel").hidden=true;$("profile-toggle").setAttribute("aria-expanded","false");
+ resetBatch();showHome();window.scrollTo(0,0);
+}
+$("home-back").onclick=navigateHome;
+$("brand-home").onclick=()=>{if(!$("signed-in-app").hidden)navigateHome();};
 $("form-back").onclick = ()=>editing ? openProject(activeProject) : showHome();
 $("project-form").onsubmit = e=>{
   e.preventDefault();
