@@ -892,13 +892,12 @@ function renderProject() {
       const controls=element("div","",li);controls.className="feedback-controls";controls.setAttribute("role","group");controls.setAttribute("aria-label","Musical feedback for "+item.line);
       for(const [value,name,path] of [
         ["liked","Liked","M7 10v12H3V10z M7 10l5-8c3 0 3 3 2 7h5a2 2 0 0 1 2 2l-2 9a2 2 0 0 1-2 2H7"],
-        ["unrated","Unrated","M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18"],
         ["disliked","Not for me","M7 14V2H3v12z M7 14l5 8c3 0 3-3 2-7h5a2 2 0 0 0 2-2l-2-9a2 2 0 0 0-2-2H7"]
       ]){
         const btn=element("button","",controls);btn.type="button";btn.className="feedback-button feedback-"+value;btn.title=name;btn.setAttribute("aria-label",name+" — "+item.line);btn.setAttribute("aria-pressed",String(item.feedback===value));
         const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");svg.setAttribute("viewBox","0 0 24 24");svg.setAttribute("aria-hidden","true");svg.setAttribute("fill","none");svg.setAttribute("stroke","currentColor");svg.setAttribute("stroke-width","1.7");svg.setAttribute("stroke-linejoin","round");svg.setAttribute("stroke-linecap","round");
         const shape=document.createElementNS("http://www.w3.org/2000/svg","path");shape.setAttribute("d",path);svg.append(shape);btn.append(svg);
-        btn.onclick=()=>{if(item.feedback!==value)setMusicalFeedback(item.line,value);};
+        btn.onclick=()=>setMusicalFeedback(item.line,item.feedback===value?"unrated":value);
       }
       if(playlistId(p.link)){
        const save=element("button","+",controls);save.type="button";save.className="feedback-button playlist-save";save.title="Add to Spotify playlist";save.setAttribute("aria-label","Add "+item.line+" to Spotify playlist");
