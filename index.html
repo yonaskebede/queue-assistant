@@ -112,6 +112,7 @@ a { color: #1DB954; }
 #home-faq p { font-size:14px; margin:4px 0 12px; }
 #home-back { margin-top:24px; }
 #unique-history { margin-top:20px; } #unique-history > summary { font-weight:600; cursor:pointer; padding:12px 0; } #unique-history > ul { padding-left:0; list-style:none; } #session-history { margin-top:12px; } #session-history > details { margin-left:12px; }
+ .project-heading{display:flex;align-items:center;gap:8px}.project-heading h2{overflow-wrap:anywhere}.project-heading .project-edit{flex:0 0 44px;width:44px;height:44px;margin:0;padding:0;background:transparent;color:#aaa;display:grid;place-items:center}.direction-preview{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-bottom:4px}.direction-preview.expanded{display:block}.direction-toggle{display:block;width:auto;background:transparent;color:#aaa;font:inherit;font-size:14px;padding:8px 0;margin:0 0 6px;text-align:left;min-height:44px}#project-notice:empty{display:none}#project-notice.toast{position:fixed;z-index:20;bottom:calc(16px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);width:max-content;max-width:min(calc(100% - 32px),560px);background:#353535;color:white;padding:12px 16px;border-radius:12px;box-shadow:0 4px 20px #0008;margin:0;pointer-events:none;font-size:14px}
 </style>
 </head>
 <body>
@@ -142,7 +143,7 @@ a { color: #1DB954; }
   <button id="standalone" class="secondary">Quick queue without a project</button>
   <details id="home-faq"><summary>FAQ</summary><details><summary>How are recommendations generated?</summary><p>The discovery prompt uses your current musical direction, musical feedback and previous exclusions automatically. Copy it into your AI assistant to generate recommendations.</p></details><details><summary>Does liking a song save it to Spotify?</summary><p>No. Musical feedback and playlist additions are separate. Use the plus button to save a recommendation to a linked playlist.</p></details></details>
 
-<p style="text-align:center;font-size:12px;color:#888;margin:16px 0 0">Crated · Build 24.1</p>
+<p style="text-align:center;font-size:12px;color:#888;margin:16px 0 0">Crated · Build 26.0</p>
 </section>
 <section id="playlist-tracks" hidden><button id="tracks-back" class="secondary">← Back to project</button><div id="tracks-heading"></div><p id="tracks-status" role="status"></p><input id="tracks-search" type="search" placeholder="Search loaded songs" aria-label="Search playlist tracks"><div id="tracks-list"></div><button id="tracks-more" class="secondary" hidden>Load more tracks</button><button id="tracks-refresh" class="secondary">Refresh tracks</button></section>
 <section id="playlist-browser" hidden><button id="playlist-back" class="secondary">← All projects</button><h2>Your Spotify playlists</h2><p id="playlist-status" role="status"></p><input id="playlist-search" type="search" placeholder="Search your playlists" aria-label="Search your playlists"><div id="spotify-playlist-list"></div><button id="playlist-more" class="secondary" hidden>Load more playlists</button><button id="playlist-refresh" class="secondary">Refresh playlists</button><button id="playlist-reconnect" class="secondary" hidden>Reconnect Spotify to grant playlist access</button><button id="playlist-manual" class="secondary">Enter playlist link manually</button></section>
@@ -557,7 +558,12 @@ $("clear").onclick = () => {
 
 const projectKey = "queue-assistant.projects.v1";
 let projects = [], activeProject = null, formKind = "mood", editing = false, storageOK = true;
-function notice(message) { $("project-notice").textContent = message; }
+let noticeTimer;
+function notice(message,temporary=false) {
+ clearTimeout(noticeTimer);
+ const node=$("project-notice");node.textContent=message;node.classList.toggle("toast",temporary&&!!message);
+ if(temporary&&message)noticeTimer=setTimeout(()=>{node.textContent="";node.classList.remove("toast");},3000);
+}
 try {
   const saved = JSON.parse(localStorage.getItem(projectKey) || "[]");
   if (!Array.isArray(saved)) throw new Error("Invalid project data");
@@ -776,7 +782,7 @@ function changeRecommendation(line,state) {
   }
 }
 async function copyLines(lines) {
-  try { await navigator.clipboard.writeText(lines.join("\n")); notice("Recommendations copied."); }
+  try { await navigator.clipboard.writeText(lines.join("\n")); notice("Recommendations copied.",true); }
   catch { notice("Clipboard unavailable. Select and copy the text manually."); }
 }
 function startRetry(lines) {
@@ -803,7 +809,7 @@ function setMusicalFeedback(line,value){
  if(!p||!["liked","disliked","unrated"].includes(value))return;
  const state=value==="unrated"?"feedback cleared":value==="liked"?"feedback liked":"feedback disliked";
  if(persist(projects.map(x=>x.id===p.id?{...x,sessions:[...x.sessions,{date:new Date().toISOString(),rows:[{line,state}]}]}:x))){
- renderProject();notice("Musical feedback saved.");
+ renderProject();notice("Musical feedback saved.",true);
  }
 }
 function discoveryPrompt(project,count){
@@ -823,10 +829,15 @@ function discoveryPrompt(project,count){
 function renderProject() {
   const context = $("project-context"), history = $("project-history");
   const expanded=new Set([...history.querySelectorAll("details[open]")].map(d=>d.dataset.session||d.id));
+  const directionWasOpen=!!context.querySelector(".direction-preview.expanded");
   context.replaceChildren(); history.replaceChildren();
   const p = projects.find(x=>x.id===activeProject);
   if (!p) { element("h2","Quick queue",context); return; }
-  element("h2",p.name,context);
+  const heading=element("div","",context);heading.className="project-heading";
+  element("h2",p.name,heading);
+  const edit=element("button","",heading);edit.type="button";edit.className="project-edit";edit.title="Edit project";edit.setAttribute("aria-label","Edit project");
+  edit.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5 4 4M4 20l4-1 12-12a2.8 2.8 0 0 0-4-4L4 15z"/></svg>';
+  edit.onclick=()=>{if(!batchActive)openForm(p.kind,true);};
   if(playlistId(p.link))panelButton(context,"View Spotify playlist tracks",()=>openPlaylistTracks(p),true);
   const discovery=element("div","",context);
   const library=recommendationLibrary(p.sessions);
@@ -845,16 +856,20 @@ function renderProject() {
   refreshPrompt();
   panelButton(discovery,"Generate recommendations",async()=>{
     refreshPrompt();
-    try{await navigator.clipboard.writeText(promptText.value);notice("Discovery prompt copied. Paste it into ChatGPT for new recommendations.");}
+    try{await navigator.clipboard.writeText(promptText.value);notice("Discovery prompt copied. Paste it into ChatGPT for new recommendations.",true);}
     catch{promptPreview.open=true;promptText.focus();promptText.select();notice("Select and copy the generated prompt manually.");}
   });
   discovery.append(promptPreview);element("summary","View generated prompt",promptPreview);promptPreview.append(promptText);
 
   const current=element("div","",context);
   element("h3","Current musical direction",current);
-  element("p",p.direction,current);
+  const direction=element("p",p.direction,current);direction.className="direction-preview";direction.id="direction-text";
+  const toggle=element("button","Read more",current);toggle.type="button";toggle.className="direction-toggle";toggle.setAttribute("aria-controls",direction.id);
+  const setDirectionExpanded=open=>{direction.classList.toggle("expanded",open);toggle.textContent=open?"Show less":"Read more";toggle.setAttribute("aria-expanded",String(open));};
+  setDirectionExpanded(directionWasOpen);
+  toggle.onclick=()=>setDirectionExpanded(toggle.getAttribute("aria-expanded")!=="true");
   if (p.link) { const a = element("a","Open Spotify playlist",current); a.href = p.link; a.target = "_blank"; a.rel = "noopener noreferrer"; }
-  panelButton(current,"Edit project",()=>openForm(p.kind,true),true);
+
 
   const workflow=element("div","",context);
   element("h3","Paste songs",workflow);
@@ -882,7 +897,7 @@ function renderProject() {
   }
   const key=line=>line.trim().replace(/\s+/g," ").toLowerCase();
   const latest=new Map(library.map(row=>[key(row.line),row]));
-  const unresolved=new Set(pending.map(key)), seen=new Set();
+  const unresolved=new Set(pending.map(key)), seen=new Set(), displayedLines=[];
   const sessions=[...p.sessions].sort((a,b)=>new Date(b.date)-new Date(a.date)).map(session=>({...session,rows:session.rows.filter(row=>!row.state.startsWith("feedback ")&&!["dismissed","restored"].includes(row.state))})).filter(session=>session.rows.length);
   const details=element("details","",history);details.id="unique-history";details.open=expanded.has(details.id);
   element("summary","Recommendation history · "+library.length+" unique songs",details);
@@ -890,7 +905,7 @@ function renderProject() {
   const ul=element("ul","",details);
   for(const session of sessions)for(const row of session.rows){
     const k=key(row.line);if(seen.has(k)||!latest.has(k))continue;seen.add(k);
-      const item=latest.get(key(row.line));
+      const item=latest.get(key(row.line));displayedLines.push(item.line);
       const pendingNow=unresolved.has(key(row.line));
       const li=element("li","",ul);li.className="history-track";
       const label=element("span",item.line+(pendingNow?" · Unresolved":item.state==="failed"?" · Failed":item.state==="cancelled"?" · Cancelled":item.state==="dismissed"?" · Dismissed":""),li);
@@ -911,7 +926,7 @@ function renderProject() {
       }
   }
   if(!library.length)element("p","Paste recommendations above to record your first session.",details);
-  if(library.length)panelButton(details,"Copy previous recommendations",()=>copyLines(library.map(r=>r.line)),true);
+  if(library.length)panelButton(details,"Copy previous recommendations",()=>copyLines(displayedLines),true);
   if(sessions.length){
     const deep=element("details","",details);deep.id="session-history";deep.open=expanded.has(deep.id);
     element("summary","View history by session",deep);
