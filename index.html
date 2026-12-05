@@ -143,7 +143,7 @@ a { color: #1DB954; }
   <button id="standalone" class="secondary">Quick queue without a project</button>
   <details id="home-faq"><summary>FAQ</summary><details><summary>How are recommendations generated?</summary><p>The discovery prompt uses your current musical direction, musical feedback and previous exclusions automatically. Copy it into your AI assistant to generate recommendations.</p></details><details><summary>Does liking a song save it to Spotify?</summary><p>No. Musical feedback and playlist additions are separate. Use the plus button to save a recommendation to a linked playlist.</p></details></details>
 
-<p style="text-align:center;font-size:12px;color:#888;margin:16px 0 0">Crated · Build 26.1</p>
+<p style="text-align:center;font-size:12px;color:#888;margin:16px 0 0">Crated · Build 28.0</p>
 </section>
 <section id="playlist-tracks" hidden><button id="tracks-back" class="secondary">← Back to project</button><div id="tracks-heading"></div><p id="tracks-status" role="status"></p><input id="tracks-search" type="search" placeholder="Search loaded songs" aria-label="Search playlist tracks"><div id="tracks-list"></div><button id="tracks-more" class="secondary" hidden>Load more tracks</button><button id="tracks-refresh" class="secondary">Refresh tracks</button></section>
 <section id="playlist-browser" hidden><button id="playlist-back" class="secondary">← All projects</button><h2>Your Spotify playlists</h2><p id="playlist-status" role="status"></p><input id="playlist-search" type="search" placeholder="Search your playlists" aria-label="Search your playlists"><div id="spotify-playlist-list"></div><button id="playlist-more" class="secondary" hidden>Load more playlists</button><button id="playlist-refresh" class="secondary">Refresh playlists</button><button id="playlist-reconnect" class="secondary" hidden>Reconnect Spotify to grant playlist access</button><button id="playlist-manual" class="secondary">Enter playlist link manually</button></section>
@@ -623,7 +623,8 @@ function enqueueSync(importLocal=false){
  localStorage.setItem(pendingKey(owner),JSON.stringify(remaining));
  projects=combined;cloudReady=true;
  syncStatus(remaining.length?"Changes awaiting sync":"Cloud projects synced");
- if(!$("home").hidden&&!batchActive)showHome();
+ if(pendingRoute&&!batchActive)restoreRoute(pendingRoute,true);
+ else if(!$("home").hidden&&!batchActive)showHome();
  else if(!$("workspace").hidden&&!batchActive)renderProject();
  }catch{syncStatus("Sync failed. Local changes retained. Tap Sync projects to retry.");}
  });
@@ -636,7 +637,7 @@ function switchProjectAccount(owner){
  $("cloud-import").hidden=!owner||!readArray(projectKey).length;
  $("cloud-sync").hidden=!owner;
  syncStatus(owner?"Loading cloud projects…":"Projects on this device");
- if(!batchActive)showHome();
+ if(!batchActive){routeRestoring=true;try{showHome();}finally{routeRestoring=false;}}
  if(owner)enqueueSync();
 }
 $("cloud-import").onclick=()=>{if(!batchActive&&confirm("Import this device’s original projects into your account? Local originals will be kept."))enqueueSync(true);};
@@ -659,10 +660,52 @@ function persist(next) {
 function element(tag, value, parent) {
   const node = document.createElement(tag); node.textContent = value; parent.append(node); return node;
 }
+// Query-string routes work on static GitHub Pages without server redirects.
+let routeRestoring=false, pendingRoute=null, routeOwner=null, visibleRoute="";
+function readRoute(){
+ const q=new URLSearchParams(location.search),id=q.get("project");
+ return id?{page:q.get("view")==="tracks"?"tracks":"project",id}:{page:["queue","playlists","backup"].includes(q.get("view"))?q.get("view"):"home"};
+}
+function routeUrl(route){
+ const u=new URL(location.href);u.searchParams.delete("project");u.searchParams.delete("view");
+ if(route.id)u.searchParams.set("project",route.id);
+ if(route.page!=="home"&&route.page!=="project")u.searchParams.set("view",route.page);
+ return u.pathname+u.search+u.hash;
+}
+function writeRoute(route,replace=false){
+ if(routeRestoring||!accountId)return;
+ pendingRoute=null;
+ const url=routeUrl(route);if(url!==location.pathname+location.search+location.hash)history[replace?"replaceState":"pushState"]({},"",url);
+ visibleRoute=url;
+}
+function restoreRoute(route,final=false){
+ if(!accountId||batchActive)return;
+ const p=route.id&&projects.find(x=>x.id===route.id);
+ if(route.id&&!p&&!final){pendingRoute=route;return;}
+ pendingRoute=null;routeRestoring=true;
+ try{
+  resetBatch();showHome();
+  if(p){openProject(p.id);if(route.page==="tracks"&&playlistId(p.link))openPlaylistTracks(p);}
+  else if(route.page==="queue")openProject(null);
+  else if(route.page==="playlists")browseSpotifyPlaylists();
+  else if(route.page==="backup")$("backup-open").click();
+  else if(route.id)notice("Project unavailable in this account.");
+ }finally{routeRestoring=false;}
+ const actual=p?{page:route.page==="tracks"&&playlistId(p.link)?"tracks":"project",id:p.id}:route.id?{page:"home"}:route;
+ writeRoute(actual,true);window.scrollTo(0,0);
+}
+window.addEventListener("popstate",()=>{
+ if(!accountId)return;
+ if(batchActive||(!$("project-form").hidden&&!confirm("Leave this project form without saving?"))||(!$("workspace").hidden&&!$("songs").hidden&&$("songs").value.trim()&&!confirm("Leave and clear pasted songs?"))){
+  if(visibleRoute)history.pushState({},"",visibleRoute);return;
+ }
+ restoreRoute(readRoute(),cloudReady);
+});
 function showHome() {
   if (batchActive) return;
   closePlaylistTracks();
   activeProject = null;
+  writeRoute({page:"home"});
   $("playlist-browser").hidden=true;
   $("backup-page").hidden = true;
   $("workspace").hidden = true; $("project-form").hidden = true; $("home").hidden = false;
@@ -718,7 +761,7 @@ function mergeProjects(current,incoming) {
   }
   return [...merged.values()];
 }
-$("backup-open").onclick=()=>{ $("home").hidden=true; $("backup-page").hidden=false; notice(""); };
+$("backup-open").onclick=()=>{ if(batchActive)return;writeRoute({page:"backup"}); $("home").hidden=true; $("backup-page").hidden=false; notice(""); };
 $("backup-back").onclick=()=>{ notice(""); showHome(); };
 $("export-projects").onclick=()=>{
   if (!storageOK) { notice("Project storage unavailable."); return; }
@@ -942,7 +985,8 @@ function openProject(id) {
   if (batchActive) return;
   closePlaylistTracks();
   if(activeProject!==id)$("project-history").replaceChildren();
-  activeProject = id; $("home").hidden = true; $("project-form").hidden = true; $("workspace").hidden = false;
+  $("playlist-browser").hidden=true;$("backup-page").hidden=true;
+  activeProject = id; writeRoute(id?{page:"project",id}:{page:"queue"}); $("home").hidden = true; $("project-form").hidden = true; $("workspace").hidden = false;
   renderProject();
 }
 function recordSession(id, rows) {
@@ -1064,6 +1108,7 @@ async function loadPlaylistTracks(reset=false){
 function openPlaylistTracks(p){
  if(batchActive||!playlistId(p.link))return;
  closePlaylistTracks();trackView={id:playlistId(p.link),name:p.name,project:p.id,rows:[],offset:0,total:null,more:false,busy:false};
+ writeRoute({page:"tracks",id:p.id});
  $("workspace").hidden=true;$("playlist-tracks").hidden=false;$("tracks-more").hidden=true;$("tracks-refresh").disabled=false;
  const heading=$("tracks-heading");element("h2",p.name,heading);spotifyLink(heading,"Open playlist in Spotify","playlist",trackView.id);
  loadPlaylistTracks(true);
@@ -1164,6 +1209,7 @@ async function loadSpotifyPlaylists(reset=false){
 }
 function browseSpotifyPlaylists(fromForm=false){
  if(batchActive)return;
+ if(!fromForm)writeRoute({page:"playlists"});
  playlistReturnForm=fromForm;
  playlistDraft=fromForm?{kind:formKind,editing,name:$("project-name").value,direction:$("project-direction").value,link:$("project-link").value}:null;
  $("home").hidden=true;$("workspace").hidden=true;$("project-form").hidden=true;$("playlist-browser").hidden=false;
@@ -1213,8 +1259,12 @@ async function initializeCloud(){
  function showSession(session){
  $("welcome").hidden=!!session;$("signed-in-app").hidden=!session;$("profile-toggle").hidden=!session;$("account-panel").hidden=true;$("profile-toggle").setAttribute("aria-expanded","false");$("connection-alert").hidden=true;$("welcome-login").disabled=false;
  if(accountId!==(session?.user.id||null)){closePlaylistTracks();playlistGeneration++;playlistRows=[];playlistBusy=false;$("playlist-browser").hidden=true;$("spotify-playlist-list").replaceChildren();playlistDraft=null;}
- accountId=session?.user.id||null;
+ const nextOwner=session?.user.id||null;
+ const requested=readRoute(),previousOwner=routeOwner;
+ accountId=nextOwner;
  switchProjectAccount(accountId);
+ if(nextOwner&&previousOwner!==nextOwner){routeOwner=nextOwner;restoreRoute(previousOwner?{page:"home"}:requested,cloudReady);}
+ if(!nextOwner){pendingRoute=null;if(previousOwner){history.replaceState({},"",routeUrl({page:"home"}));visibleRoute="";}routeOwner=null;}
  const saved=credentials();
  if(saved&&saved.owner!==accountId)localStorage.removeItem(tokenKey);
  if(session?.provider_refresh_token&&!credentials())saveCredentials({owner:accountId,access:null,refresh:session.provider_refresh_token,expires:0});
