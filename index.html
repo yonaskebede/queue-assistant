@@ -111,6 +111,7 @@ a { color: #1DB954; }
 #home-faq > details { margin-left:12px; }
 #home-faq p { font-size:14px; margin:4px 0 12px; }
 #home-back { margin-top:24px; }
+#unique-history { margin-top:20px; } #unique-history > summary { font-weight:600; cursor:pointer; padding:12px 0; } #unique-history > ul { padding-left:0; list-style:none; } #session-history { margin-top:12px; } #session-history > details { margin-left:12px; }
 </style>
 </head>
 <body>
@@ -878,20 +879,16 @@ function renderProject() {
       panelButton(details,"Restore to unresolved",()=>changeRecommendation(line,"restored"),true);
     }
   }
-  element("h3","Discovery history",history);
-  element("p",library.length+" unique recommendations · "+library.filter(r=>r.feedback==="liked").length+" liked · "+library.filter(r=>r.feedback==="disliked").length+" not for me",history);
-  element("p","Green: liked · Red: not for me · Amber: unresolved · Gray: unrated",history);
-  if(!p.sessions.length)element("p","Paste recommendations above to record your first session.",history);
   const key=line=>line.trim().replace(/\s+/g," ").toLowerCase();
   const latest=new Map(library.map(row=>[key(row.line),row]));
   const unresolved=new Set(pending.map(key)), seen=new Set();
-  for(const session of [...p.sessions].reverse()){
-    const rows=session.rows.filter(row=>!row.state.startsWith("feedback ")&&!["dismissed","restored"].includes(row.state)).filter(row=>{const k=key(row.line);if(seen.has(k))return false;seen.add(k);return true;});
-    if(!rows.length)continue;
-    const details=document.createElement("details");history.append(details);details.dataset.session=session.date;details.open=expanded.has(session.date);
-    element("summary",new Date(session.date).toLocaleString()+" · "+rows.length+" recommendations",details);
-    const ul=document.createElement("ul");details.append(ul);
-    for(const row of rows){
+  const sessions=[...p.sessions].sort((a,b)=>new Date(b.date)-new Date(a.date)).map(session=>({...session,rows:session.rows.filter(row=>!row.state.startsWith("feedback ")&&!["dismissed","restored"].includes(row.state))})).filter(session=>session.rows.length);
+  const details=element("details","",history);details.id="unique-history";details.open=expanded.has(details.id);
+  element("summary","Recommendation history · "+library.length+" unique songs",details);
+  element("p",sessions.length+" sessions · "+library.filter(r=>r.feedback==="liked").length+" liked · "+library.filter(r=>r.feedback==="disliked").length+" not for me",details);
+  const ul=element("ul","",details);
+  for(const session of sessions)for(const row of session.rows){
+    const k=key(row.line);if(seen.has(k)||!latest.has(k))continue;seen.add(k);
       const item=latest.get(key(row.line));
       const pendingNow=unresolved.has(key(row.line));
       const li=element("li","",ul);li.className="history-track";
@@ -911,13 +908,24 @@ function renderProject() {
        const save=element("button","+",controls);save.type="button";save.className="feedback-button playlist-save";save.title="Add to Spotify playlist";save.setAttribute("aria-label","Add "+item.line+" to Spotify playlist");
        save.onclick=()=>saveRecommendationToPlaylist(p,item.line,save);
       }
+  }
+  if(!library.length)element("p","Paste recommendations above to record your first session.",details);
+  if(library.length)panelButton(details,"Copy previous recommendations",()=>copyLines(library.map(r=>r.line)),true);
+  if(sessions.length){
+    const deep=element("details","",details);deep.id="session-history";deep.open=expanded.has(deep.id);
+    element("summary","View history by session",deep);
+    for(const [i,session] of sessions.entries()){
+      const group=element("details","",deep);group.dataset.session="session-"+session.date+"-"+i;group.open=expanded.has(group.dataset.session);
+      element("summary",new Date(session.date).toLocaleString()+" · "+session.rows.length+" recommendations",group);
+      const list=element("ul","",group);
+      for(const row of session.rows)element("li",row.line,list);
     }
   }
-  if(library.length)panelButton(history,"Copy previous recommendations",()=>copyLines(library.map(r=>r.line)),true);
 }
 function openProject(id) {
   if (batchActive) return;
   closePlaylistTracks();
+  if(activeProject!==id)$("project-history").replaceChildren();
   activeProject = id; $("home").hidden = true; $("project-form").hidden = true; $("workspace").hidden = false;
   renderProject();
 }
