@@ -136,6 +136,10 @@ body:has(#home:not([hidden])) .brand-bar{margin:0 0 10px}
 .create-track-list{max-height:36dvh;overflow:auto}
 .create-track-list label{display:flex;align-items:center;gap:10px;padding:8px 0;min-height:44px;border-bottom:1px solid #444}
 .create-track-list input{accent-color:#1db954;width:20px;height:20px;flex-shrink:0}
+ .listening-dialog{width:min(90vw,480px);background:#242424;color:white;border:1px solid #555;border-radius:16px;padding:16px;box-sizing:border-box}
+.listening-dialog::backdrop{background:#000b}
+.listening-dialog p{font-size:13px;color:#ccc}
+.listen-track{color:#1db954!important}
 </style>
 </head>
 <body>
@@ -166,7 +170,7 @@ body:has(#home:not([hidden])) .brand-bar{margin:0 0 10px}
   <button id="standalone" class="secondary">Quick queue without a project</button>
   <details id="home-faq"><summary>FAQ</summary><details><summary>How are recommendations generated?</summary><p>The discovery prompt uses your current musical direction, musical feedback and previous exclusions automatically. Copy it into your AI assistant to generate recommendations.</p></details><details><summary>Does liking a song save it to Spotify?</summary><p>No. Musical feedback and playlist additions are separate. Use the plus button to save a recommendation to a linked playlist.</p></details></details>
 
-<p style="text-align:center;font-size:12px;color:#888;margin:16px 0 0">Crated · Build 32.0</p>
+<p style="text-align:center;font-size:12px;color:#888;margin:16px 0 0">Crated · Build 33.0</p>
 </section>
 <section id="playlist-tracks" hidden><button id="tracks-back" class="secondary">← Back to project</button><div id="tracks-heading"></div><p id="tracks-status" role="status"></p><input id="tracks-search" type="search" placeholder="Search loaded songs" aria-label="Search playlist tracks"><div id="tracks-list"></div><button id="tracks-more" class="secondary" hidden>Load more tracks</button><button id="tracks-refresh" class="secondary">Refresh tracks</button></section>
 <section id="playlist-browser" hidden><button id="playlist-back" class="secondary">← All projects</button><h2>Your Spotify playlists</h2><p id="playlist-status" role="status"></p><input id="playlist-search" type="search" placeholder="Search your playlists" aria-label="Search your playlists"><div id="spotify-playlist-list"></div><button id="playlist-more" class="secondary" hidden>Load more playlists</button><button id="playlist-refresh" class="secondary">Refresh playlists</button><button id="playlist-reconnect" class="secondary" hidden>Reconnect Spotify to grant playlist access</button><button id="playlist-manual" class="secondary">Enter playlist link manually</button></section>
@@ -733,6 +737,7 @@ function rememberCrate(id){
  try{localStorage.setItem("crated.recent."+accountId,JSON.stringify([id,...crateRecent().filter(x=>x!==id)].slice(0,500)));}catch{}
 }
 function showHome(all=false) {
+  closeListening();
   if (batchActive) return;
   closePlaylistTracks();
   activeProject = null;
@@ -981,6 +986,37 @@ function openCreatePlaylist(p){
  };
  dialog.showModal();
 }
+var listeningDialog=null;
+function closeListening(){
+ if(listeningDialog){listeningDialog.remove();listeningDialog=null;}
+}
+function showListening(track){
+ closeListening();
+ const id=track.uri?.match(/^spotify:track:([A-Za-z0-9]{22})$/)?.[1];
+ if(!id){notice("No playable Spotify track found.");return;}
+ const d=document.createElement("dialog");listeningDialog=d;d.className="listening-dialog";document.body.append(d);
+ element("h2","Listen on Spotify",d);
+ const frame=document.createElement("iframe");
+ frame.title="Spotify player";frame.src="https://open.spotify.com/embed/track/"+id;frame.width="100%";frame.height="152";frame.allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture";frame.referrerPolicy="strict-origin-when-cross-origin";frame.style.border="0";frame.style.borderRadius="12px";d.append(frame);
+ element("p","Playback length and availability depend on Spotify, your account and browser.",d);
+ spotifyLink(d,"Open track in Spotify","track",id);
+ const close=element("button","Close player",d);close.type="button";close.className="secondary";close.onclick=closeListening;
+ d.addEventListener("cancel",e=>{e.preventDefault();closeListening();});
+ d.showModal();
+}
+async function listenRecommendation(p,line,button){
+ if(batchActive||!accountId)return;
+ const owner=accountId,valid=()=>owner===accountId&&activeProject===p.id;
+ batchActive=true;button.disabled=true;
+ let track=null;
+ try{
+  track=await findTrack(line);
+  if(!valid())return;
+  if(track?.choices||!track)track=await chooseTrack(line,track?.choices||[],"Choose track to listen to",true);
+  if(valid()&&track)showListening(track);
+ }catch(e){if(valid())notice(e.status===429?"Spotify request limit reached. Try again later.":"Could not find a playable track. Try again.");}
+ finally{batchActive=false;button.disabled=false;}
+}
 function renderProject() {
   const context = $("project-context"), history = $("project-history");
   const expanded=new Set([...history.querySelectorAll("details[open]")].map(d=>d.dataset.session||d.id));
@@ -1067,6 +1103,7 @@ function renderProject() {
       const label=element("span",item.line+(pendingNow?" · Unresolved":item.state==="failed"?" · Failed":item.state==="cancelled"?" · Cancelled":item.state==="dismissed"?" · Dismissed":""),li);
       label.className=pendingNow?"unresolved":item.feedback==="liked"?"history-liked":item.feedback==="disliked"?"history-disliked":"history-unrated";
       const controls=element("div","",li);controls.className="feedback-controls";controls.setAttribute("role","group");controls.setAttribute("aria-label","Musical feedback for "+item.line);
+      const listen=element("button","▶",controls);listen.type="button";listen.className="feedback-button listen-track";listen.title="Listen on Spotify";listen.setAttribute("aria-label","Listen to "+item.line);listen.onclick=()=>listenRecommendation(p,item.line,listen);
       for(const [value,name,path] of [
         ["liked","Liked","M7 10v12H3V10z M7 10l5-8c3 0 3 3 2 7h5a2 2 0 0 1 2 2l-2 9a2 2 0 0 1-2 2H7"],
         ["disliked","Not for me","M7 14V2H3v12z M7 14l5 8c3 0 3-3 2-7h5a2 2 0 0 0 2-2l-2-9a2 2 0 0 0-2-2H7"]
@@ -1096,6 +1133,7 @@ function renderProject() {
 }
 function openProject(id) {
   if (batchActive) return;
+  closeListening();
   closePlaylistTracks();
   if(activeProject!==id)$("project-history").replaceChildren();
   $("playlist-browser").hidden=true;$("backup-page").hidden=true;
@@ -1165,6 +1203,7 @@ async function saveRecommendationToPlaylist(project,line,button){
 }
 let trackView=null,trackGeneration=0;
 function closePlaylistTracks(){
+ closeListening();
  trackGeneration++;trackView=null;$("playlist-tracks").hidden=true;$("tracks-list").replaceChildren();$("tracks-heading").replaceChildren();$("tracks-search").value="";$("tracks-status").textContent="";
 }
 function spotifyLink(parent,label,type,id){
@@ -1191,6 +1230,7 @@ function renderPlaylistTracks(){
   const info=element("div","",item);
   spotifyLink(info,t?.name||"Unavailable track",t?.type==="episode"?"episode":"track",t?.id);
   element("small",[artists,album].filter(Boolean).join(" · ")||(t?"Local or unavailable metadata":"Unavailable on Spotify"),info);
+  if(/^spotify:track:[A-Za-z0-9]{22}$/.test(t?.uri||"")){const b=element("button","▶",item);b.type="button";b.className="remove-track listen-track";b.setAttribute("aria-label","Listen to "+t.name);b.onclick=()=>{if(!batchActive)showListening(t);};}
   if(/^spotify:track:[A-Za-z0-9]{22}$/.test(t?.uri||"")){const b=element("button","−",item);b.type="button";b.className="remove-track";b.setAttribute("aria-label","Remove "+t.name+" from playlist");b.onclick=()=>removePlaylistTrack(v,t,b);}
  }
  if(!visible)element("p",q?"No matching loaded tracks.":v.rows.length?"No visible tracks.":"No tracks loaded.",list);
