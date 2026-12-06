@@ -128,6 +128,14 @@ body:has(#home:not([hidden])) .brand-bar{margin:0 0 10px}
 .playlist-track-row .remove-track{width:44px;min-width:44px;height:44px;margin:0;padding:0;background:#333;color:white;font-size:22px}
 #home.all-crates > :not(h2):not(#crate-back):not(#crate-search):not(#project-list){display:none}
 #home.all-crates > h2:not(:first-of-type){display:none}
+ .create-playlist-dialog{width:min(94vw,560px);max-height:90dvh;overflow:auto;background:#242424;color:white;border:1px solid #555;border-radius:16px;padding:16px}
+.create-playlist-dialog::backdrop{background:#000b}
+.create-playlist-dialog>label{display:block;margin:10px 0}
+.create-playlist-dialog>label>input,.create-playlist-dialog select,.create-playlist-dialog textarea{display:block;width:100%;background:#171717;color:white;border:1px solid #666;border-radius:8px;padding:10px;font:inherit;margin-top:5px}
+.create-playlist-dialog textarea{min-height:80px}
+.create-track-list{max-height:36dvh;overflow:auto}
+.create-track-list label{display:flex;align-items:center;gap:10px;padding:8px 0;min-height:44px;border-bottom:1px solid #444}
+.create-track-list input{accent-color:#1db954;width:20px;height:20px;flex-shrink:0}
 </style>
 </head>
 <body>
@@ -158,7 +166,7 @@ body:has(#home:not([hidden])) .brand-bar{margin:0 0 10px}
   <button id="standalone" class="secondary">Quick queue without a project</button>
   <details id="home-faq"><summary>FAQ</summary><details><summary>How are recommendations generated?</summary><p>The discovery prompt uses your current musical direction, musical feedback and previous exclusions automatically. Copy it into your AI assistant to generate recommendations.</p></details><details><summary>Does liking a song save it to Spotify?</summary><p>No. Musical feedback and playlist additions are separate. Use the plus button to save a recommendation to a linked playlist.</p></details></details>
 
-<p style="text-align:center;font-size:12px;color:#888;margin:16px 0 0">Crated · Build 30.1</p>
+<p style="text-align:center;font-size:12px;color:#888;margin:16px 0 0">Crated · Build 32.0</p>
 </section>
 <section id="playlist-tracks" hidden><button id="tracks-back" class="secondary">← Back to project</button><div id="tracks-heading"></div><p id="tracks-status" role="status"></p><input id="tracks-search" type="search" placeholder="Search loaded songs" aria-label="Search playlist tracks"><div id="tracks-list"></div><button id="tracks-more" class="secondary" hidden>Load more tracks</button><button id="tracks-refresh" class="secondary">Refresh tracks</button></section>
 <section id="playlist-browser" hidden><button id="playlist-back" class="secondary">← All projects</button><h2>Your Spotify playlists</h2><p id="playlist-status" role="status"></p><input id="playlist-search" type="search" placeholder="Search your playlists" aria-label="Search your playlists"><div id="spotify-playlist-list"></div><button id="playlist-more" class="secondary" hidden>Load more playlists</button><button id="playlist-refresh" class="secondary">Refresh playlists</button><button id="playlist-reconnect" class="secondary" hidden>Reconnect Spotify to grant playlist access</button><button id="playlist-manual" class="secondary">Enter playlist link manually</button></section>
@@ -265,7 +273,7 @@ async function api(path, method = "GET", body = undefined) {
     const error=new Error(data.error?.message || "Spotify error " + response.status);error.status=response.status;throw error;
   }
 
-  if (method === "POST" || response.status === 204) {
+  if ((method === "POST" && path !== "me/playlists") || response.status === 204) {
     return null;
   }
 
@@ -907,6 +915,72 @@ function discoveryPrompt(project,count){
     "Finish with a copy-pastable list formatted Song — Artist, one per line."
   ].join("\n\n");
 }
+function openCreatePlaylist(p){
+ if(batchActive||playlistId(p.link)||!accountId)return;
+ const owner=accountId,dialog=document.createElement("dialog");
+ dialog.className="create-playlist-dialog";document.body.append(dialog);
+ element("h2","Create Spotify playlist",dialog);
+ const field=(label,tag,value,max)=>{const l=element("label",label,dialog),n=document.createElement(tag);n.value=value;n.maxLength=max;l.append(n);return n;};
+ const name=field("Playlist name","input",p.name,120);
+ const description=field("Description","textarea","",300);
+ const visibility=element("label","Visibility",dialog),select=document.createElement("select");visibility.append(select);
+ for(const [value,label] of [["private","Private"],["public","Public"]]){const o=element("option",label,select);o.value=value;}
+ element("h3","Choose recommendations",dialog);
+ const list=element("div","",dialog);list.className="create-track-list";
+ const choices=[];
+ for(const item of recommendationLibrary(p.sessions).reverse()){
+  const l=element("label","",list),c=document.createElement("input");c.type="checkbox";c.checked=item.feedback==="liked";l.append(c);element("span",item.line+(item.feedback==="liked"?" · Liked":""),l);choices.push({c,line:item.line});
+ }
+ if(!choices.length)element("p","No recommendations yet. You can create an empty playlist.",list);
+ const status=element("p","",dialog);status.setAttribute("role","status");
+ const go=element("button","Review and create",dialog),cancel=element("button","Cancel",dialog);cancel.className="secondary";
+ let busy=false;
+ const close=()=>{if(!busy){dialog.close();dialog.remove();}};
+ cancel.onclick=close;dialog.addEventListener("cancel",e=>{e.preventDefault();close();});
+ go.onclick=async()=>{
+  if(busy||batchActive)return;
+  const title=name.value.trim();if(!title){status.textContent="Enter a playlist name.";return;}
+  const selected=choices.filter(x=>x.c.checked).map(x=>x.line),pub=select.value==="public",desc=description.value.trim();
+  const valid=()=>accountId===owner&&activeProject===p.id&&projects.some(x=>x.id===p.id&&!playlistId(x.link));
+  if(!valid()){status.textContent="Crate changed. Close and reopen.";return;}
+  busy=true;batchActive=true;for(const n of dialog.querySelectorAll("input,textarea,select,button"))n.disabled=true;
+  let created=null,linked=false,added=0;
+  try{
+   const tracks=[],skipped=[];
+   for(const [i,line] of selected.entries()){
+    if(!valid())throw Error("Account or crate changed.");
+    status.textContent="Finding track "+(i+1)+" of "+selected.length+"…";
+    let t=await findTrack(line);
+    if(t?.choices||!t){dialog.close();try{t=await chooseTrack(line,t?.choices||[],"Choose track "+(i+1)+" of "+selected.length,true);}finally{dialog.showModal();}}
+    if(!valid())throw Error("Account or crate changed.");
+    if(!t||!/^spotify:track:[A-Za-z0-9]{22}$/.test(t.uri||"")){skipped.push(line);continue;}
+    if(!t.artists?.length)t=await api("tracks/"+t.uri.split(":")[2]);
+    if(tracks.some(x=>["exact","recording"].includes(recordingDuplicate(x,t)))){skipped.push(line+" (duplicate)");continue;}
+    tracks.push(t);
+   }
+   if(!valid())throw Error("Account or crate changed.");
+   if(!confirm("Create "+(pub?"public":"private")+" playlist: "+title+"\\n\\n"+tracks.length+" tracks:\\n"+tracks.map(trackLabel).join("\\n")+(skipped.length?"\\n\\nNot included:\\n"+skipped.join("\\n"):""))){status.textContent="Creation cancelled. Nothing was changed.";return;}
+   status.textContent="Creating playlist…";
+   created=await api("me/playlists","POST",{name:title,description:desc,public:pub});
+   if(!/^[A-Za-z0-9]{22}$/.test(created?.id||""))throw Error("Playlist creation could not be confirmed.");
+   if(!valid())throw Error("Account or crate changed.");
+   const link="https://open.spotify.com/playlist/"+created.id;
+   linked=persist(projects.map(x=>x.id===p.id?{...x,link}:x));
+   if(!linked)throw Error("Could not save playlist link.");
+   for(let i=0;i<tracks.length;i+=100){
+    if(accountId!==owner||activeProject!==p.id)throw Error("Account changed.");
+    const uris=tracks.slice(i,i+100).map(t=>t.uri);
+    status.textContent="Adding tracks…";
+    await api("playlists/"+created.id+"/items","POST",{uris});added+=uris.length;
+   }
+   dialog.close();dialog.remove();renderProject();notice("Spotify playlist created and linked · "+added+" tracks added"+(skipped.length?" · "+skipped.length+" skipped":"")+".",true);
+  }catch(e){
+   status.textContent=created?.id?"Playlist created: https://open.spotify.com/playlist/"+created.id+". "+(linked?"Linked to crate. ":"Link manually using Edit project. ")+added+" tracks confirmed added. Check Spotify before adding remaining tracks.":"Creation could not be confirmed. Check your Spotify playlists before retrying to avoid duplicates.";
+   if(created?.id){go.hidden=true;cancel.textContent="Close";if(linked&&accountId===owner&&activeProject===p.id)renderProject();}
+  }finally{busy=false;batchActive=false;for(const n of dialog.querySelectorAll("input,textarea,select,button"))n.disabled=false;}
+ };
+ dialog.showModal();
+}
 function renderProject() {
   const context = $("project-context"), history = $("project-history");
   const expanded=new Set([...history.querySelectorAll("details[open]")].map(d=>d.dataset.session||d.id));
@@ -920,6 +994,7 @@ function renderProject() {
   edit.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5 4 4M4 20l4-1 12-12a2.8 2.8 0 0 0-4-4L4 15z"/></svg>';
   edit.onclick=()=>{if(!batchActive)openForm(p.kind,true);};
   if(playlistId(p.link))panelButton(context,"View Spotify playlist tracks",()=>openPlaylistTracks(p),true);
+  else panelButton(context,"Create Spotify playlist",()=>openCreatePlaylist(p),true);
   const discovery=element("div","",context);
   const library=recommendationLibrary(p.sessions);
 
