@@ -141,6 +141,16 @@ body:has(#home:not([hidden])) .brand-bar{margin:0 0 10px}
 .listening-dialog p{font-size:13px;color:#ccc}
 .listen-track{color:#1db954!important}
 .playlist-link-back{display:block;width:auto;min-height:44px;padding:0 4px;background:transparent;color:#b3b3b3;border:0;font-size:14px;text-align:left;margin:0 0 8px}
+.discovery-deck{box-sizing:border-box;max-width:320px;margin:12px auto;background:#242424;border-radius:16px;padding:14px}
+.deck-surface{position:relative}.deck-surface svg{display:block;width:100%}
+.discovery-deck .recommendation-count{position:absolute;top:2%;left:4%;display:flex;flex-wrap:nowrap;gap:5px;padding:5px;background:#080808;border-radius:15px;margin:0}
+.discovery-deck .recommendation-count .count-circle{width:44px;height:44px;flex:0 0 44px;border:0;background:#383838;color:#dedede;font-size:19px;font-weight:900;letter-spacing:-1px}
+.discovery-deck .recommendation-count .count-circle[aria-pressed="true"]{background:#1db954;color:#101010}
+.deck-disc{transform-origin:111px 153px}.deck-needle{transform-origin:247px 51px;transition:transform .35s ease-in-out}
+.spinning .deck-needle{transform:rotate(31deg)}.spinning .deck-disc{animation:deck-spin .8s linear infinite}
+@keyframes deck-spin{to{transform:rotate(360deg)}}
+.discovery-deck .deck-generate{background:#383838;color:#eee;border:0;border-radius:10px;font-weight:750;margin:0}
+@media(prefers-reduced-motion:reduce){.deck-needle{transition:none}.spinning .deck-disc{animation:none}}
 </style>
 </head>
 <body>
@@ -171,7 +181,7 @@ body:has(#home:not([hidden])) .brand-bar{margin:0 0 10px}
   <button id="standalone" class="secondary">Quick queue without a project</button>
   <details id="home-faq"><summary>FAQ</summary><details><summary>How are recommendations generated?</summary><p>The discovery prompt uses your current musical direction, musical feedback and previous exclusions automatically. Copy it into your AI assistant to generate recommendations.</p></details><details><summary>Does liking a song save it to Spotify?</summary><p>No. Musical feedback and playlist additions are separate. Use the plus button to save a recommendation to a linked playlist.</p></details></details>
 
-<p style="text-align:center;font-size:12px;color:#888;margin:16px 0 0">Crated · Build 33.1</p>
+<p style="text-align:center;font-size:12px;color:#888;margin:16px 0 0">Crated · Build 33.2</p>
 </section>
 <section id="playlist-tracks" hidden><button id="tracks-back" class="secondary">← Back to project</button><div id="tracks-heading"></div><p id="tracks-status" role="status"></p><input id="tracks-search" type="search" placeholder="Search loaded songs" aria-label="Search playlist tracks"><div id="tracks-list"></div><button id="tracks-more" class="secondary" hidden>Load more tracks</button><button id="tracks-refresh" class="secondary">Refresh tracks</button></section>
 <section id="playlist-browser" hidden><button id="playlist-back" class="secondary">← All projects</button><h2>Your Spotify playlists</h2><p id="playlist-status" role="status"></p><input id="playlist-search" type="search" placeholder="Search your playlists" aria-label="Search your playlists"><div id="spotify-playlist-list"></div><button id="playlist-more" class="secondary" hidden>Load more playlists</button><button id="playlist-refresh" class="secondary">Refresh playlists</button><button id="playlist-reconnect" class="secondary" hidden>Reconnect Spotify to grant playlist access</button><button id="playlist-manual" class="secondary">Enter playlist link manually</button></section>
@@ -1033,25 +1043,32 @@ function renderProject() {
   if(playlistId(p.link))panelButton(context,"View Spotify playlist tracks",()=>openPlaylistTracks(p),true);
   else panelButton(context,"Create Spotify playlist",()=>openCreatePlaylist(p),true);
   const discovery=element("div","",context);
+  const deck=element("div","",discovery);deck.className="discovery-deck";
+  const surface=element("div","",deck);surface.className="deck-surface";
   const library=recommendationLibrary(p.sessions);
 
   let selectedCount=10;
-  const countGroup=element("div","",discovery);countGroup.className="recommendation-count";countGroup.setAttribute("role","group");countGroup.setAttribute("aria-label","Number of new recommendations");
-  element("span","New recommendations",countGroup);
+  const countGroup=element("div","",surface);countGroup.className="recommendation-count";countGroup.setAttribute("role","group");countGroup.setAttribute("aria-label","Number of new recommendations");
+
   const countButtons=[];
   for(const n of [5,10,20]){
     const btn=element("button",String(n),countGroup);btn.type="button";btn.className="count-circle";btn.setAttribute("aria-label",n+" recommendations");btn.setAttribute("aria-pressed",String(n===selectedCount));countButtons.push(btn);
     btn.onclick=()=>{selectedCount=n;for(const button of countButtons)button.setAttribute("aria-pressed",String(Number(button.textContent)===n));refreshPrompt();};
   }
+  surface.insertAdjacentHTML("beforeend",'<svg viewBox="0 0 280 255" aria-hidden="true"><g class="deck-disc"><circle cx="111" cy="153" r="94" fill="#080808"/><circle cx="111" cy="153" r="23" fill="#dedede"/><path d="M71 141 A43 43 0 0 1 99 113 M151 165 A43 43 0 0 1 123 193" fill="none" stroke="#dedede" stroke-width="12" stroke-linecap="round"/></g><g class="deck-needle"><path d="M247 51 L247 177 Q247 184 243 192 L231 215" stroke="#dedede" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" fill="none"/><rect x="222" y="202" width="18" height="29" rx="8" fill="#dedede" transform="rotate(25 231 216)"/></g><circle cx="247" cy="51" r="18" fill="#dedede"/><circle cx="247" cy="51" r="7" fill="#242424"/></svg>');
   const promptPreview=document.createElement("details"); 
   const promptText=document.createElement("textarea");promptText.readOnly=true;promptText.rows=8;promptText.setAttribute("aria-label","Generated discovery prompt");
   const refreshPrompt=()=>{promptText.value=discoveryPrompt(p,selectedCount);};
   refreshPrompt();
-  panelButton(discovery,"Generate recommendations",async()=>{
-    refreshPrompt();
+  const generate=element("button","Generate recommendations",deck);generate.type="button";generate.className="deck-generate";
+  generate.onclick=async()=>{
+    if(generate.disabled)return;
+    refreshPrompt();generate.disabled=true;countButtons.forEach(b=>b.disabled=true);deck.classList.add("spinning");
+    const animation=new Promise(resolve=>setTimeout(resolve,1100));
     try{await navigator.clipboard.writeText(promptText.value);notice("Discovery prompt copied. Paste it into ChatGPT for new recommendations.",true);}
     catch{promptPreview.open=true;promptText.focus();promptText.select();notice("Select and copy the generated prompt manually.");}
-  });
+    finally{await animation;deck.classList.remove("spinning");generate.disabled=false;countButtons.forEach(b=>b.disabled=false);}
+  };
   discovery.append(promptPreview);element("summary","View generated prompt",promptPreview);promptPreview.append(promptText);
 
   const current=element("div","",context);
@@ -1291,14 +1308,14 @@ $("tracks-back").onclick=()=>{const id=trackView?.project;closePlaylistTracks();
 $("tracks-search").oninput=renderPlaylistTracks;
 $("tracks-more").onclick=()=>loadPlaylistTracks();
 $("tracks-refresh").onclick=()=>loadPlaylistTracks(true);
-let playlistRows=[],playlistOffset=0,playlistMore=true,playlistBusy=false,playlistGeneration=0,playlistReturnForm=false,playlistDraft=null;
+let playlistRows=[],playlistOffset=0,playlistMore=true,playlistBusy=false,playlistGeneration=0,playlistReturnForm=false,playlistDraft=null,playlistCacheOwner=null;
 function playlistId(link){return (link||"").match(/open\.spotify\.com\/(?:intl-[a-z-]+\/)?playlist\/([A-Za-z0-9]{22})/i)?.[1]||"";}
 var playlistLinkSelection=false;
 function setPlaylistLinkSelection(selected){
  playlistLinkSelection=selected;
  for(const id of ["playlist-back","playlist-status","playlist-search","playlist-refresh","playlist-manual"])$(id).hidden=selected;
  $("playlist-browser").querySelector("h2").hidden=selected;
- $("playlist-more").hidden=selected||!playlistMore;
+ $("playlist-more").hidden=true;
  if(selected)$("playlist-reconnect").hidden=true;
 }
 function renderSpotifyPlaylists(){
@@ -1306,7 +1323,9 @@ function renderSpotifyPlaylists(){
  setPlaylistLinkSelection(false);
  const list=$("spotify-playlist-list");list.replaceChildren();
  const q=$("playlist-search").value.trim().toLowerCase();
- for(const p of playlistRows.filter(p=>p.name.toLowerCase().includes(q))){
+ const matches=playlistRows.filter(p=>p.name.toLowerCase().includes(q));
+ if(!matches.length)element("p",playlistBusy?"Searching while playlists load…":playlistMore?"No matches in loaded playlists. Refresh to retry.":"No matching playlists.",list);
+ for(const p of matches){
   const row=element("div","",list);row.className="spotify-playlist-row";
   const url=p.images?.[0]?.url;
   if(typeof url==="string"&&url.startsWith("https://")){const img=document.createElement("img");img.src=url;img.alt="";img.loading="lazy";row.append(img);}
@@ -1316,7 +1335,7 @@ function renderSpotifyPlaylists(){
   const btn=element("button",playlistReturnForm?"Select":linked?"Open project":"Link playlist",row);btn.type="button";btn.className="secondary";
   btn.onclick=()=>{if(!playlistBusy)chooseSpotifyPlaylist(p,linked);};
  }
- $("playlist-more").hidden=!playlistMore;
+ $("playlist-more").hidden=true;
 }
 function bestPlaylistProject(name, candidates){
  const norm=s=>s.normalize("NFKD").toLowerCase().replace(/\p{M}/gu,"").replace(/[^\p{L}\p{N}]/gu,"");
@@ -1378,22 +1397,25 @@ function chooseSpotifyPlaylist(p,linked){
 }
 async function loadSpotifyPlaylists(reset=false){
  if(playlistLinkSelection||playlistBusy&&!reset)return;
- if(reset){playlistGeneration++;playlistRows=[];playlistOffset=0;playlistMore=true;}
+ if(reset){playlistGeneration++;playlistRows=[];playlistOffset=0;playlistMore=true;playlistCacheOwner=accountId;}
  const generation=playlistGeneration,owner=accountId;
  playlistBusy=true;$("playlist-status").textContent="Loading Spotify playlists…";$("playlist-reconnect").hidden=true;
  try{
+  while(playlistMore){
   const data=await api("me/playlists?limit=50&offset="+playlistOffset);
   if(generation!==playlistGeneration||owner!==accountId)return;
   const items=Array.isArray(data.items)?data.items:[];
   for(const p of items)if(p&&/^[A-Za-z0-9]{22}$/.test(p.id)&&typeof p.name==="string"&&!playlistRows.some(x=>x.id===p.id))playlistRows.push(p);
   playlistOffset+=items.length;playlistMore=!!data.next&&items.length>0;
-  $("playlist-status").textContent=playlistRows.length+" playlists loaded"+(playlistMore?" · Load more to search additional playlists":"");
+  $("playlist-status").textContent=playlistRows.length+(playlistMore?" playlists loaded · Searching remaining playlists…":" playlists available to search");
   renderSpotifyPlaylists();
+  }
+  playlistCacheOwner=owner;
  }catch(e){
   if(generation!==playlistGeneration||owner!==accountId)return;
-  $("playlist-status").textContent="Could not load playlists. Reconnect Spotify to approve playlist permissions, or refresh to retry.";
-  $("playlist-reconnect").hidden=false;
- }finally{if(generation===playlistGeneration)playlistBusy=false;}
+  $("playlist-status").textContent=playlistRows.length+" playlists loaded · Search incomplete. Refresh to retry.";
+  $("playlist-reconnect").hidden=e.status!==401&&e.status!==403;
+ }finally{if(generation===playlistGeneration){playlistBusy=false;renderSpotifyPlaylists();}}
 }
 function browseSpotifyPlaylists(fromForm=false){
  if(batchActive)return;
@@ -1401,7 +1423,9 @@ function browseSpotifyPlaylists(fromForm=false){
  playlistReturnForm=fromForm;
  playlistDraft=fromForm?{kind:formKind,editing,name:$("project-name").value,direction:$("project-direction").value,link:$("project-link").value}:null;
  $("home").hidden=true;$("workspace").hidden=true;$("project-form").hidden=true;$("playlist-browser").hidden=false;
- setPlaylistLinkSelection(false);$("playlist-search").value="";$("spotify-playlist-list").replaceChildren();loadSpotifyPlaylists(true);
+ setPlaylistLinkSelection(false);$("playlist-search").value="";$("spotify-playlist-list").replaceChildren();
+ if(playlistCacheOwner===accountId&&!playlistMore){$("playlist-status").textContent=playlistRows.length+" playlists available to search";$("playlist-reconnect").hidden=true;renderSpotifyPlaylists();}
+ else loadSpotifyPlaylists(true);
 }
 function leavePlaylistBrowser(){
  $("playlist-browser").hidden=true;playlistGeneration++;playlistBusy=false;
@@ -1455,7 +1479,7 @@ async function initializeCloud(){
  cloud=window.supabase.createClient("https://zqrlxetqjnqzmoqrxcri.supabase.co","sb_publishable_dIw0KaO1Fe_790inVyFKsw_3LXUgKyF",{auth:{flowType:"pkce",detectSessionInUrl:false,storageKey:"queue-assistant.cloud-auth.v1"}});
  function showSession(session){
  $("welcome").hidden=!!session;$("signed-in-app").hidden=!session;$("profile-toggle").hidden=!session;$("account-panel").hidden=true;$("profile-toggle").setAttribute("aria-expanded","false");$("connection-alert").hidden=true;$("welcome-login").disabled=false;
- if(accountId!==(session?.user.id||null)){closePlaylistTracks();playlistGeneration++;playlistRows=[];playlistBusy=false;$("playlist-browser").hidden=true;$("spotify-playlist-list").replaceChildren();playlistDraft=null;}
+ if(accountId!==(session?.user.id||null)){closePlaylistTracks();playlistGeneration++;playlistRows=[];playlistCacheOwner=null;playlistMore=true;playlistBusy=false;$("playlist-browser").hidden=true;$("spotify-playlist-list").replaceChildren();playlistDraft=null;}
  const nextOwner=session?.user.id||null;
  const requested=readRoute(),previousOwner=routeOwner;
  accountId=nextOwner;
