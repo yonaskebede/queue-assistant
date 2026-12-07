@@ -5,13 +5,17 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#121212">
-<title>Crated — Music discovery</title>
+<title>Crated. — Music discovery</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <style>
 * { box-sizing: border-box; }
 body {
   background: #121212;
   color: #fff;
-  font: 16px system-ui, sans-serif;
+  font: 16px Rubik, system-ui, sans-serif;
   max-width: 600px;
   margin: auto;
   padding: 24px;
@@ -36,7 +40,7 @@ button {
   border-radius: 30px;
   background: #1DB954;
   color: #000;
-  font: bold 16px system-ui;
+  font: bold 16px Rubik, system-ui;
 }
 button:disabled { opacity: .4; }
 .secondary { background: #333; color: white; }
@@ -77,7 +81,7 @@ a { color: #1DB954; }
 .project-arrow { flex-shrink: 0; color: #aaa; font-size: 26px; }
 .unresolved { color: #F0A44B; } .history-liked { color: #63d88a; } .history-disliked { color: #ff7777; } .history-unrated { color: #b8b8b8; } .history-track { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; } .history-track > span { flex:1 1 120px; min-width:0; overflow-wrap:anywhere; } .feedback-controls { display:flex; flex:0 0 auto; gap:2px; } .feedback-controls .feedback-button { width:44px; height:44px; margin:0; padding:10px; border:1px solid transparent; border-radius:8px; background:transparent; color:#929292; } .feedback-button svg { width:22px; height:22px; } .feedback-controls .feedback-button[aria-pressed="true"] { background:#383838; border-color:currentColor; color:#ddd; } .feedback-controls .feedback-liked[aria-pressed="true"] { color:#63d88a; } .feedback-controls .feedback-disliked[aria-pressed="true"] { color:#ff7777; } .failed { color: #ff7777; }
 #retry-query { width:100%; padding:12px; background:#121212; color:white; border:1px solid #666; border-radius:8px; font:inherit; }
-.utility-link { display:flex; justify-content:space-between; align-items:center; background:transparent; color:#aaa; font:14px system-ui,sans-serif; padding:8px 4px; min-height:44px; border-radius:0; margin-top:16px; text-align:left; }
+.utility-link { display:flex; justify-content:space-between; align-items:center; background:transparent; color:#aaa; font:14px Rubik, system-ui,sans-serif; padding:8px 4px; min-height:44px; border-radius:0; margin-top:16px; text-align:left; }
 .utility-link:focus-visible { outline:2px solid #1DB954; }
 .recommendation-actions { display:flex; gap:8px; } .recommendation-actions button { flex:1; margin-top:0; padding:10px; font-size:14px; min-height:44px; }
 .brand-bar{display:flex;align-items:center;gap:10px;margin:8px 0 24px;font-size:27px;letter-spacing:-1px}.brand-mark{color:#1db954;font-size:30px}.brand-bar button{margin:0 0 0 auto;width:44px;height:44px;padding:0;border-radius:50%;background:#303030;color:white;font-size:24px}.welcome-art{display:block;width:180px;margin:20px auto}.welcome-features{padding-left:22px;line-height:2;color:#ddd}.welcome-features li::marker{color:#1db954}#welcome h1{font-size:34px;line-height:1.12;letter-spacing:-1px}#welcome-status{font-size:13px;color:#aaa}#account-panel{padding:16px;background:#202020;border-radius:14px;margin-bottom:16px}#account-panel h2{margin-top:0}#connection-alert{color:#e7bd78;font-size:14px}#home h1{font-size:30px;letter-spacing:-.7px}#home .project-card{border-radius:14px}#home .project-card:first-of-type{background:#202b24} [hidden]{display:none!important}.recommendation-count { display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin:12px 0; }
@@ -151,13 +155,23 @@ body:has(#home:not([hidden])) .brand-bar{margin:0 0 10px}
 @keyframes deck-spin{to{transform:rotate(360deg)}}
 .discovery-deck .deck-generate{background:#383838;color:#eee;border:0;border-radius:10px;font-weight:750;margin:0}
 @media(prefers-reduced-motion:reduce){.deck-needle{transition:none}.spinning .deck-disc{animation:none}}
+/* v1.7.6 brand identity */
+body{background:#121212;color:#dedede}
+button{font-weight:600}
+input,select,textarea,dialog{font-family:inherit}
+h1,h2,h3{font-weight:700}
+.project-info strong,.project-heading h2{font-weight:800}
+.brand-bar #brand-home{color:#dedede;flex:0 1 200px;min-width:0;max-width:calc(100% - 54px)}
+.brand-lockup{display:block;width:100%;height:auto;max-height:48px;overflow:visible}
+.welcome-art{color:#dedede;width:160px;max-width:60%;height:auto}
+.discovery-deck .deck-generate{font-weight:700}
 </style>
 </head>
 <body>
 
-<header class="brand-bar"><button id="brand-home" type="button" aria-label="Crated home"><span class="brand-mark" aria-hidden="true">◉</span><strong>crated.</strong></button><button id="profile-toggle" type="button" aria-label="Account menu" aria-expanded="false" hidden>♙</button></header>
+<header class="brand-bar"><button id="brand-home" type="button" aria-label="Crated home"><svg class="brand-lockup" viewBox="20 20 1100 205" aria-hidden="true"><defs><mask id="brand-cutouts" maskUnits="userSpaceOnUse" x="0" y="0" width="340" height="235"><g fill="white"><rect x="30" y="65" width="280" height="150" rx="25"/><path d="M125.692 30 h26 L73.164 215 H47.164 Z"/><path d="M203.692 30 h26 L151.164 215 H125.164 Z"/><path d="M281.692 30 h26 L229.164 215 H203.164 Z"/></g><g fill="black"><path d="M126.224 90 h52 l-42.447 100 h-52 Z"/><path d="M204.224 90 h52 l-42.447 100 h-52 Z"/></g></mask></defs><rect width="340" height="235" fill="currentColor" mask="url(#brand-cutouts)"/><text id="brand-wordmark" x="336" y="198" fill="currentColor" font-family="Rubik, Arial Black, sans-serif" font-size="165" font-weight="900" letter-spacing="-5.5">Crated.</text></svg></button><button id="profile-toggle" type="button" aria-label="Account menu" aria-expanded="false" hidden>♙</button></header>
 <section id="welcome">
- <svg class="welcome-art" viewBox="0 0 180 130" aria-hidden="true"><circle cx="90" cy="49" r="45" fill="#292929" stroke="#666"/><g fill="none" stroke="#484848"><circle cx="90" cy="49" r="36"/><circle cx="90" cy="49" r="29"/><circle cx="90" cy="49" r="21"/></g><circle cx="90" cy="49" r="13" fill="#1db954"/><circle cx="90" cy="49" r="3" fill="#121212"/><path d="M34 62H146L139 119H41Z" fill="#252525" stroke="#777"/><path d="M53 73V108M72 73V108M90 73V108M108 73V108M127 73V108" stroke="#555" stroke-width="6"/></svg>
+ <svg class="welcome-art" xmlns="http://www.w3.org/2000/svg" viewBox="20 20 300 205" aria-hidden="true"><defs><mask id="welcome-cutouts" maskUnits="userSpaceOnUse" x="0" y="0" width="340" height="235"><g fill="white"><rect x="30" y="65" width="280" height="150" rx="25"/><path d="M125.692 30 h26 L73.164 215 H47.164 Z"/><path d="M203.692 30 h26 L151.164 215 H125.164 Z"/><path d="M281.692 30 h26 L229.164 215 H203.164 Z"/></g><g fill="black"><path d="M126.224 90 h52 l-42.447 100 h-52 Z"/><path d="M204.224 90 h52 l-42.447 100 h-52 Z"/></g></mask></defs><rect width="340" height="235" fill="currentColor" mask="url(#welcome-cutouts)"/></svg>
  <h1>Good music is worth digging for.</h1><p>Discover new music, develop your playlists and keep track of every find.</p>
  <ul class="welcome-features"><li>Discover your next favorite track</li><li>Build your music collection</li><li>Pick up on any device</li></ul>
  <button id="welcome-login" disabled>Continue with Spotify</button><p id="welcome-status" role="status">Checking account…</p>
@@ -181,7 +195,7 @@ body:has(#home:not([hidden])) .brand-bar{margin:0 0 10px}
   <button id="standalone" class="secondary">Quick queue without a project</button>
   <details id="home-faq"><summary>FAQ</summary><details><summary>How are recommendations generated?</summary><p>The discovery prompt uses your current musical direction, musical feedback and previous exclusions automatically. Copy it into your AI assistant to generate recommendations.</p></details><details><summary>Does liking a song save it to Spotify?</summary><p>No. Musical feedback and playlist additions are separate. Use the plus button to save a recommendation to a linked playlist.</p></details></details>
 
-<p style="text-align:center;font-size:12px;color:#888;margin:16px 0 0">Crated · Build 33.2</p>
+<p style="text-align:center;font-size:12px;color:#888;margin:16px 0 0">Crated. · Build 34.0</p>
 </section>
 <section id="playlist-tracks" hidden><button id="tracks-back" class="secondary">← Back to project</button><div id="tracks-heading"></div><p id="tracks-status" role="status"></p><input id="tracks-search" type="search" placeholder="Search loaded songs" aria-label="Search playlist tracks"><div id="tracks-list"></div><button id="tracks-more" class="secondary" hidden>Load more tracks</button><button id="tracks-refresh" class="secondary">Refresh tracks</button></section>
 <section id="playlist-browser" hidden><button id="playlist-back" class="secondary">← All projects</button><h2>Your Spotify playlists</h2><p id="playlist-status" role="status"></p><input id="playlist-search" type="search" placeholder="Search your playlists" aria-label="Search your playlists"><div id="spotify-playlist-list"></div><button id="playlist-more" class="secondary" hidden>Load more playlists</button><button id="playlist-refresh" class="secondary">Refresh playlists</button><button id="playlist-reconnect" class="secondary" hidden>Reconnect Spotify to grant playlist access</button><button id="playlist-manual" class="secondary">Enter playlist link manually</button></section>
@@ -1532,6 +1546,26 @@ $("profile-toggle").onclick=()=>{const panel=$("account-panel");panel.hidden=!pa
 $("backup-open").addEventListener("click",()=>{$("account-panel").hidden=true;$("profile-toggle").setAttribute("aria-expanded","false");});
 showHome();
 initializeCloud().catch(()=>accountStartupError("Account check could not finish. Retry Spotify sign-in or reload."));
+</script>
+<script>
+(function(){
+ const word=document.getElementById("brand-wordmark"), logo=word.ownerSVGElement;
+ function fitBrand(){
+  const ctx=document.createElement("canvas").getContext("2d");
+  if(!ctx)return;
+  ctx.font='900 210px Rubik, Arial Black, sans-serif';
+  if("letterSpacing" in ctx)ctx.letterSpacing="-7px";
+  const m=ctx.measureText("Crated.");
+  const h=m.actualBoundingBoxAscent+m.actualBoundingBoxDescent;
+  if(!Number.isFinite(h)||h<=0)return;
+  const k=120/h;
+  word.setAttribute("font-size","210");word.setAttribute("letter-spacing","-7");word.setAttribute("x","0");word.setAttribute("y","0");
+  word.setAttribute("transform","translate("+(336+m.actualBoundingBoxLeft*k)+" "+(80+m.actualBoundingBoxAscent*k)+") scale("+k+")");
+  logo.setAttribute("viewBox","20 20 "+(336+(m.actualBoundingBoxLeft+m.actualBoundingBoxRight)*k)+" 205");
+ }
+ fitBrand();
+ if(document.fonts){document.fonts.load('900 210px Rubik').then(fitBrand,fitBrand);document.fonts.ready.then(fitBrand);}
+})();
 </script>
 </body>
 </html>
