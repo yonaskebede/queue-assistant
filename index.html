@@ -166,8 +166,16 @@ h1,h2,h3{font-weight:700}
 .welcome-art{color:#dedede;width:160px;max-width:60%;height:auto}
 .discovery-deck .deck-generate{font-weight:700}
 </style>
+<script src="./config.js"></script>
 </head>
 <body>
+<div id="environmentBanner" hidden style="background:#302442;color:#d8b4fe;text-align:center;padding:8px;border-radius:6px;font-size:11px;font-weight:700;letter-spacing:1px;margin-bottom:16px;">
+  UAT ENVIRONMENT · TESTING ONLY
+</div>
+<script>
+  document.getElementById("environmentBanner").hidden =
+    window.CRATED_CONFIG.showEnvironmentBanner !== true;
+</script>
 
 <header class="brand-bar"><button id="brand-home" type="button" aria-label="Crated home"><svg class="brand-lockup" viewBox="20 20 1100 205" aria-hidden="true"><defs><mask id="brand-cutouts" maskUnits="userSpaceOnUse" x="0" y="0" width="340" height="235"><g fill="white"><rect x="30" y="65" width="280" height="150" rx="25"/><path d="M125.692 30 h26 L73.164 215 H47.164 Z"/><path d="M203.692 30 h26 L151.164 215 H125.164 Z"/><path d="M281.692 30 h26 L229.164 215 H203.164 Z"/></g><g fill="black"><path d="M126.224 90 h52 l-42.447 100 h-52 Z"/><path d="M204.224 90 h52 l-42.447 100 h-52 Z"/></g></mask></defs><rect width="340" height="235" fill="currentColor" mask="url(#brand-cutouts)"/><text id="brand-wordmark" x="336" y="198" fill="currentColor" font-family="Rubik, Arial Black, sans-serif" font-size="165" font-weight="900" letter-spacing="-5.5">Crated.</text></svg></button><button id="profile-toggle" type="button" aria-label="Account menu" aria-expanded="false" hidden>♙</button></header>
 <section id="welcome">
@@ -245,8 +253,8 @@ Loud Places — Jamie xx"></textarea>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.107.0/dist/umd/supabase.js"></script>
 <script>
-const clientId = "83ce16cb4f4449acb0fdcd3b78c1c294";
-const redirect = "https://yonaskebede.github.io/queue-assistant/";
+const clientId = window.CRATED_CONFIG.spotifyClientId;
+const redirect = window.CRATED_CONFIG.redirectUrl;
 const scope = "user-modify-playback-state user-read-playback-state playlist-read-private playlist-read-collaborative playlist-modify-public playlist-modify-private";
 
 const $ = id => document.getElementById(id);
@@ -1490,7 +1498,7 @@ async function boundedAccountCheck(promise){
 async function initializeCloud(){
  const status=$("cloud-status"),login=$("login"),logout=$("cloud-logout");
  if(!window.supabase){accountStartupError("Sign-in unavailable. Reload to retry.");return;}
- cloud=window.supabase.createClient("https://zqrlxetqjnqzmoqrxcri.supabase.co","sb_publishable_dIw0KaO1Fe_790inVyFKsw_3LXUgKyF",{auth:{flowType:"pkce",detectSessionInUrl:false,storageKey:"queue-assistant.cloud-auth.v1"}});
+ cloud=window.supabase.createClient(window.CRATED_CONFIG.supabaseUrl,window.CRATED_CONFIG.supabaseKey,{auth:{flowType:"pkce",detectSessionInUrl:false,storageKey:"queue-assistant.cloud-auth.v1"}});
  function showSession(session){
  $("welcome").hidden=!!session;$("signed-in-app").hidden=!session;$("profile-toggle").hidden=!session;$("account-panel").hidden=true;$("profile-toggle").setAttribute("aria-expanded","false");$("connection-alert").hidden=true;$("welcome-login").disabled=false;
  if(accountId!==(session?.user.id||null)){closePlaylistTracks();playlistGeneration++;playlistRows=[];playlistCacheOwner=null;playlistMore=true;playlistBusy=false;$("playlist-browser").hidden=true;$("spotify-playlist-list").replaceChildren();playlistDraft=null;}
