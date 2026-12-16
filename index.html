@@ -5,7 +5,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#121212">
-<title>Crated. — Music discovery</title>
+<title>Crated. — Discover differently</title>
+<meta name="description" content="Crated is a music discovery workspace for exploring sounds, refining recommendations and building Spotify playlists.">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -165,6 +166,32 @@ h1,h2,h3{font-weight:700}
 .brand-lockup{display:block;width:100%;height:auto;max-height:48px;overflow:visible}
 .welcome-art{color:#dedede;width:160px;max-width:60%;height:auto}
 .discovery-deck .deck-generate{font-weight:700}
+
+/* Public showcase: scoped to the signed-out experience. */
+body:has(#welcome:not([hidden])){max-width:1000px;padding:24px clamp(16px,4vw,48px)}
+body:has(#welcome:not([hidden])) .brand-bar{margin-bottom:30px}
+#welcome .showcase-hero{display:grid;grid-template-columns:1.1fr .9fr;gap:28px;align-items:center;padding:30px 0 36px}
+#welcome .eyebrow{font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:#70d993;margin:0 0 12px}
+#welcome h1{font-size:clamp(38px,6vw,64px);line-height:1.02;letter-spacing:-2px;margin:0 0 18px;font-weight:900}
+#welcome .hero-copy{font-size:17px;max-width:460px;color:#c8c8c8}
+#welcome-login{max-width:320px;min-height:48px;margin:12px 0 0}
+#welcome .showcase-note{font-size:12px;color:#aaa;margin:8px 0}
+#welcome .sample-deck{background:#242424;border:1px solid #383838;border-radius:24px;padding:24px;overflow:hidden}
+#welcome .sample-disc{display:block;width:100%;max-width:240px;margin:0 auto 18px}
+#welcome .sample-row{display:flex;align-items:center;gap:12px;border-top:1px solid #424242;padding:13px 0;color:#dedede}
+#welcome .sample-row strong{display:block;font-size:15px}
+#welcome .sample-row small{display:block;color:#aaa;font-size:12px;margin-top:4px}
+#welcome .sample-mark{width:34px;height:34px;flex:none;background:#383838;border-radius:8px;display:grid;place-items:center;color:#dedede;font-weight:800}
+#welcome .showcase-section{border-top:1px solid #383838;padding:28px 0}
+#welcome .showcase-section h2{font-size:26px;letter-spacing:-.7px;margin:0 0 16px}
+#welcome .showcase-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+#welcome .showcase-card{background:#202020;border:1px solid #333;border-radius:16px;padding:18px}
+#welcome .showcase-card h3{font-size:18px;margin:10px 0 6px}
+#welcome .showcase-card p{font-size:14px;margin:0;color:#bdbdbd}
+#welcome .showcase-number{color:#70d993;font-size:13px;font-weight:700}
+#welcome .showcase-footer{font-size:13px;color:#aaa}
+#welcome a{color:#dedede;text-underline-offset:4px}
+@media(max-width:650px){#welcome .showcase-hero{grid-template-columns:1fr;gap:18px;padding-top:8px}#welcome .showcase-grid{grid-template-columns:1fr}#welcome .sample-deck{padding:18px}#welcome .sample-disc{max-width:180px}}
 </style>
 <script src="./config.js"></script>
 </head>
@@ -178,11 +205,41 @@ h1,h2,h3{font-weight:700}
 </script>
 
 <header class="brand-bar"><button id="brand-home" type="button" aria-label="Crated home"><svg class="brand-lockup" viewBox="20 20 1100 205" aria-hidden="true"><defs><mask id="brand-cutouts" maskUnits="userSpaceOnUse" x="0" y="0" width="340" height="235"><g fill="white"><rect x="30" y="65" width="280" height="150" rx="25"/><path d="M125.692 30 h26 L73.164 215 H47.164 Z"/><path d="M203.692 30 h26 L151.164 215 H125.164 Z"/><path d="M281.692 30 h26 L229.164 215 H203.164 Z"/></g><g fill="black"><path d="M126.224 90 h52 l-42.447 100 h-52 Z"/><path d="M204.224 90 h52 l-42.447 100 h-52 Z"/></g></mask></defs><rect width="340" height="235" fill="currentColor" mask="url(#brand-cutouts)"/><text id="brand-wordmark" x="336" y="198" fill="currentColor" font-family="Rubik, Arial Black, sans-serif" font-size="165" font-weight="900" letter-spacing="-5.5">Crated.</text></svg></button><button id="profile-toggle" type="button" aria-label="Account menu" aria-expanded="false" hidden>♙</button></header>
-<section id="welcome">
- <svg class="welcome-art" xmlns="http://www.w3.org/2000/svg" viewBox="20 20 300 205" aria-hidden="true"><defs><mask id="welcome-cutouts" maskUnits="userSpaceOnUse" x="0" y="0" width="340" height="235"><g fill="white"><rect x="30" y="65" width="280" height="150" rx="25"/><path d="M125.692 30 h26 L73.164 215 H47.164 Z"/><path d="M203.692 30 h26 L151.164 215 H125.164 Z"/><path d="M281.692 30 h26 L229.164 215 H203.164 Z"/></g><g fill="black"><path d="M126.224 90 h52 l-42.447 100 h-52 Z"/><path d="M204.224 90 h52 l-42.447 100 h-52 Z"/></g></mask></defs><rect width="340" height="235" fill="currentColor" mask="url(#welcome-cutouts)"/></svg>
- <h1>Good music is worth digging for.</h1><p>Discover new music, develop your playlists and keep track of every find.</p>
- <ul class="welcome-features"><li>Discover your next favorite track</li><li>Build your music collection</li><li>Pick up on any device</li></ul>
- <button id="welcome-login" disabled>Continue with Spotify</button><p id="welcome-status" role="status">Checking account…</p>
+<section id="welcome" aria-label="About Crated">
+ <div class="showcase-hero">
+  <div>
+   <p class="eyebrow">A workspace for music discovery</p>
+   <h1>Dig deeper.<br>Discover differently.</h1>
+   <p class="hero-copy">Turn a musical idea into a collection. Explore new sounds, refine your taste and build Spotify playlists without losing track of your discoveries.</p>
+   <button id="welcome-login" disabled>Continue with Spotify</button>
+   <p class="showcase-note">Explore this overview without signing in. App access is limited to authorized Spotify accounts.</p>
+   <p id="welcome-status" role="status">Checking account…</p>
+  </div>
+  <div class="sample-deck" aria-label="Illustrative sample crates">
+   <svg class="sample-disc" viewBox="0 0 280 200" aria-hidden="true"><circle cx="103" cy="100" r="94" fill="#080808"/><path d="M47 77 A61 61 0 0 1 80 44 M159 123 A61 61 0 0 1 126 156" fill="none" stroke="#dedede" stroke-width="16"/><circle cx="103" cy="100" r="25" fill="#dedede"/><circle cx="103" cy="100" r="7" fill="#080808"/><path d="M247 20 V110 L219 176" fill="none" stroke="#dedede" stroke-width="15" stroke-linejoin="round"/><rect x="207" y="151" width="24" height="39" transform="rotate(23 219 170.5)" fill="#dedede"/><circle cx="247" cy="20" r="20" fill="#dedede"/><circle cx="247" cy="20" r="7" fill="#242424"/></svg>
+   <p class="eyebrow">Sample crates · illustrative</p>
+   <div class="sample-row"><span class="sample-mark" aria-hidden="true">01</span><div><strong>HWY 1</strong><small>Coastal jazz &amp; psychedelic soul</small></div></div>
+   <div class="sample-row"><span class="sample-mark" aria-hidden="true">02</span><div><strong>Digital Vinyl</strong><small>Electronic sounds with old-school character</small></div></div>
+   <div class="sample-row"><span class="sample-mark" aria-hidden="true">03</span><div><strong>Global 70s</strong><small>Funk, soul &amp; grooves across borders</small></div></div>
+  </div>
+ </div>
+ <div class="showcase-section">
+  <p class="eyebrow">The discovery workflow</p><h2>From inspiration to collection.</h2>
+  <div class="showcase-grid">
+   <article class="showcase-card"><span class="showcase-number">01 / Discover</span><h3>Start with a sound.</h3><p>Describe a mood or expand an existing playlist. Generate a tailored prompt for your preferred AI assistant, then import its recommendations.</p></article>
+   <article class="showcase-card"><span class="showcase-number">02 / Refine</span><h3>Make it yours.</h3><p>Find matching Spotify tracks, listen through Spotify embeds and mark recommendations you like or dislike to guide future discovery.</p></article>
+   <article class="showcase-card"><span class="showcase-number">03 / Collect</span><h3>Keep the good stuff.</h3><p>Queue tracks, create or update playlists and retain your discovery history in crates that sync across devices.</p></article>
+  </div>
+ </div>
+ <div class="showcase-section">
+  <p class="eyebrow">Behind the product</p><h2>Built from an idea into a working app.</h2>
+  <div class="showcase-grid">
+   <article class="showcase-card"><h3>Product &amp; design</h3><p>Iterative requirements, custom visual identity and a mobile-first discovery workflow.</p></article>
+   <article class="showcase-card"><h3>Connected technology</h3><p>Spotify API integration, secure authentication and persistent cloud data with Supabase.</p></article>
+   <article class="showcase-card"><h3>Delivery &amp; quality</h3><p>Separate test and production environments, documented releases and 77 successful manual test executions during infrastructure validation.</p></article>
+  </div>
+  <p class="showcase-footer">An independent music discovery project. Not affiliated with Spotify. Native AI recommendations and an interactive public demo are planned, not yet available.</p>
+ </div>
 </section>
 <section id="account-panel" hidden aria-label="Your account">
  <h2>Your account</h2><p id="connection">Not connected</p><p id="cloud-status" role="status">Checking account…</p>
