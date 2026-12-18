@@ -1,0 +1,70 @@
+/* Crated discovery visuals. Keep numeral styling independently adjustable. */
+:root {
+  --crated-number-angle: -23deg;
+  --crated-mark-angle: -23deg;
+  --crated-track-name: #ffffff;
+  --crated-artist-name: #bdbdbd;
+}
+.brand-number {
+  display: inline-block;
+  font-family: Rubik, system-ui, sans-serif;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  transform: skewX(var(--crated-number-angle));
+  transform-origin: 50% 55%;
+}
+.brand-mark-single, .brand-mark-double {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  color: currentColor;
+  padding-inline: 3px;
+  vertical-align: middle;
+}
+.brand-mark-single::before, .brand-mark-double::before, .brand-mark-double::after {
+  content: "";
+  width: .52em;
+  height: 1em;
+  background: currentColor;
+  transform: skewX(var(--crated-mark-angle));
+}
+.brand-dig-icon {
+  display: block;
+  width: 100%;
+  height: auto;
+  color: #dedede;
+  overflow: visible;
+}
+/* Idle and reduced-motion state: the completed, original Crated logo.
+   During the 2.4-second preview, bounce the matching pause cutouts first,
+   then reveal the logo from the bottom up while removing the positive bars
+   in precisely the same area. The finished logo is held until results. */
+.is-digging .brand-loader .loader-pause-left {
+  animation: crated-pause-left 2400ms ease-in-out both;
+}
+.is-digging .brand-loader .loader-pause-right {
+  animation: crated-pause-right 2400ms ease-in-out both;
+}
+.is-digging .brand-loader .loader-fill-boundary {
+  animation: crated-logo-fill 2400ms ease-in-out both;
+}
+@keyframes crated-pause-left {
+  0%, 24%, 48%, 100% { transform: translateY(0); }
+  12% { transform: translateY(-26px); }
+  36% { transform: translateY(-19px); }
+}
+@keyframes crated-pause-right {
+  0%, 8%, 32%, 56%, 100% { transform: translateY(0); }
+  20% { transform: translateY(-26px); }
+  44% { transform: translateY(-19px); }
+}
+@keyframes crated-logo-fill {
+  0%, 56% { transform: translateY(235px); }
+  86%, 100% { transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .is-digging .brand-loader .loader-pause-left,
+  .is-digging .brand-loader .loader-pause-right,
+  .is-digging .brand-loader .loader-fill-boundary { animation: none; }
+}
