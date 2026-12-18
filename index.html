@@ -8,6 +8,7 @@
 <title>Crated. — Discover differently</title>
 <meta name="description" content="Crated is a music discovery workspace for exploring sounds, refining recommendations and building Spotify playlists.">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="stylesheet" href="brand-discovery.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
@@ -146,16 +147,15 @@ body:has(#home:not([hidden])) .brand-bar{margin:0 0 10px}
 .listening-dialog p{font-size:13px;color:#ccc}
 .listen-track{color:#1db954!important}
 .playlist-link-back{display:block;width:auto;min-height:44px;padding:0 4px;background:transparent;color:#b3b3b3;border:0;font-size:14px;text-align:left;margin:0 0 8px}
-.discovery-deck{box-sizing:border-box;max-width:320px;margin:12px auto;background:#242424;border-radius:16px;padding:14px}
-.deck-surface{position:relative}.deck-surface svg{display:block;width:100%}
-.discovery-deck .recommendation-count{position:absolute;top:2%;left:4%;display:flex;flex-wrap:nowrap;gap:5px;padding:5px;background:#080808;border-radius:15px;margin:0}
-.discovery-deck .recommendation-count .count-circle{width:44px;height:44px;flex:0 0 44px;border:0;background:#383838;color:#dedede;font-size:19px;font-weight:900;letter-spacing:-1px}
+.discovery-deck{box-sizing:border-box;max-width:320px;margin:12px auto;background:#242424;border-radius:16px;padding:14px;text-align:center}
+.deck-surface{display:flex;flex-direction:column;align-items:center;gap:3px}
+.discovery-deck .recommendation-count{display:flex;flex-wrap:nowrap;justify-content:center;gap:8px;margin:0;padding:6px;background:#171717;border-radius:15px}
+.discovery-deck .recommendation-count .count-circle{width:44px;height:44px;flex:0 0 44px;border:0;background:#383838;color:#dedede;font-size:19px;font-weight:800;letter-spacing:-.7px}
 .discovery-deck .recommendation-count .count-circle[aria-pressed="true"]{background:#1db954;color:#101010}
-.deck-disc{transform-origin:111px 153px}.deck-needle{transform-origin:247px 51px;transition:transform .35s ease-in-out}
-.spinning .deck-needle{transform:rotate(31deg)}.spinning .deck-disc{animation:deck-spin .8s linear infinite}
-@keyframes deck-spin{to{transform:rotate(360deg)}}
-.discovery-deck .deck-generate{background:#383838;color:#eee;border:0;border-radius:10px;font-weight:750;margin:0}
-@media(prefers-reduced-motion:reduce){.deck-needle{transition:none}.spinning .deck-disc{animation:none}}
+.discovery-deck .brand-dig-icon{width:min(72%,190px);margin:6px auto 0}
+.discovery-deck .deck-status{font-size:13px;color:#dedede;min-height:20px;margin:-4px 0 10px}
+.discovery-deck .deck-generate{background:#383838;color:#fff;border:0;border-radius:10px;font-weight:750;margin:0;min-height:46px}
+.discovery-deck .deck-helper{font-size:12px;color:#bdbdbd;margin:8px 0 0;line-height:1.35}
 /* v1.7.6 brand identity */
 body{background:#121212;color:#dedede}
 button{font-weight:600}
@@ -1117,22 +1117,39 @@ function renderProject() {
 
   const countButtons=[];
   for(const n of [5,10,20]){
-    const btn=element("button",String(n),countGroup);btn.type="button";btn.className="count-circle";btn.setAttribute("aria-label",n+" recommendations");btn.setAttribute("aria-pressed",String(n===selectedCount));countButtons.push(btn);
+    const btn=element("button","",countGroup);btn.type="button";btn.className="count-circle";element("span",String(n),btn).className="brand-number";btn.setAttribute("aria-label",n+" recommendations");btn.setAttribute("aria-pressed",String(n===selectedCount));countButtons.push(btn);
     btn.onclick=()=>{selectedCount=n;for(const button of countButtons)button.setAttribute("aria-pressed",String(Number(button.textContent)===n));refreshPrompt();};
   }
-  surface.insertAdjacentHTML("beforeend",'<svg viewBox="0 0 280 255" aria-hidden="true"><g class="deck-disc"><circle cx="111" cy="153" r="94" fill="#080808"/><circle cx="111" cy="153" r="23" fill="#dedede"/><path d="M71 141 A43 43 0 0 1 99 113 M151 165 A43 43 0 0 1 123 193" fill="none" stroke="#dedede" stroke-width="12" stroke-linecap="round"/></g><g class="deck-needle"><path d="M247 51 L247 177 Q247 184 243 192 L231 215" stroke="#dedede" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" fill="none"/><rect x="222" y="202" width="18" height="29" rx="8" fill="#dedede" transform="rotate(25 231 216)"/></g><circle cx="247" cy="51" r="18" fill="#dedede"/><circle cx="247" cy="51" r="7" fill="#242424"/></svg>');
+  surface.insertAdjacentHTML("beforeend","<svg class=\"brand-dig-icon\" viewBox=\"24 51 232 184\" aria-hidden=\"true\" focusable=\"false\" xmlns=\"http://www.w3.org/2000/svg\"><defs><mask id=\"app-dig-crate-cutouts\" maskUnits=\"userSpaceOnUse\" x=\"0\" y=\"0\" width=\"280\" height=\"260\"><rect x=\"35\" y=\"116\" width=\"210\" height=\"108\" rx=\"18\" fill=\"white\"/><g transform=\"translate(20 0)\"><g class=\"crate-lift\"><path d=\"M159.6435 129 h34 l-34.807 82 h-34 Z\" transform=\"translate(-2 -36)\" fill=\"white\" stroke=\"white\" stroke-width=\"26\" stroke-linejoin=\"miter\"/></g><path d=\"M94.6435 129 h34 l-34.807 82 h-34 Z\" fill=\"black\"/><g class=\"crate-lift\"><path d=\"M159.6435 129 h34 l-34.807 82 h-34 Z\" transform=\"translate(-2 -36)\" fill=\"black\"/></g></g></mask></defs><rect width=\"280\" height=\"260\" fill=\"currentColor\" mask=\"url(#app-dig-crate-cutouts)\"/></svg>");
+  const deckStatus=element("p","",deck);deckStatus.className="deck-status";deckStatus.setAttribute("role","status");deckStatus.setAttribute("aria-live","polite");
   const promptPreview=document.createElement("details"); 
   const promptText=document.createElement("textarea");promptText.readOnly=true;promptText.rows=8;promptText.setAttribute("aria-label","Generated discovery prompt");
   const refreshPrompt=()=>{promptText.value=discoveryPrompt(p,selectedCount);};
   refreshPrompt();
-  const generate=element("button","Generate recommendations",deck);generate.type="button";generate.className="deck-generate";
+  const generate=element("button","Discover",deck);generate.type="button";generate.className="deck-generate";
+  element("p","Copies a personalized prompt for your AI assistant.",deck).className="deck-helper";
+  // Fixed-duration preview until the native AI integration is available.
+  const DISCOVERY_PREVIEW_MS=2400;
   generate.onclick=async()=>{
     if(generate.disabled)return;
-    refreshPrompt();generate.disabled=true;countButtons.forEach(b=>b.disabled=true);deck.classList.add("spinning");
-    const animation=new Promise(resolve=>setTimeout(resolve,1100));
-    try{await navigator.clipboard.writeText(promptText.value);notice("Discovery prompt copied. Paste it into ChatGPT for new recommendations.",true);}
-    catch{promptPreview.open=true;promptText.focus();promptText.select();notice("Select and copy the generated prompt manually.");}
-    finally{await animation;deck.classList.remove("spinning");generate.disabled=false;countButtons.forEach(b=>b.disabled=false);}
+    refreshPrompt();generate.disabled=true;countButtons.forEach(b=>b.disabled=true);
+    deck.classList.add("is-digging");surface.setAttribute("aria-busy","true");deckStatus.textContent="Digging through crates...";
+    const owner=accountId;
+    const animation=new Promise(resolve=>setTimeout(()=>{
+      deck.classList.remove("is-digging");surface.removeAttribute("aria-busy");deckStatus.textContent="";resolve();
+    },DISCOVERY_PREVIEW_MS));
+    let copied=false;
+    // Clipboard write starts during the user gesture; delay the notification, not the write.
+    try{await navigator.clipboard.writeText(promptText.value);copied=true;}
+    catch{/* Preserve manual-copy fallback after the preview. */}
+    finally{
+      await animation;
+      generate.disabled=false;countButtons.forEach(b=>b.disabled=false);
+      if(deck.isConnected&&accountId===owner&&activeProject===p.id){
+        if(copied)notice("Discovery prompt copied. Paste it into ChatGPT for new recommendations.",true);
+        else{promptPreview.open=true;promptText.focus();promptText.select();notice("Select and copy the generated prompt manually.");}
+      }
+    }
   };
   discovery.append(promptPreview);element("summary","View generated prompt",promptPreview);promptPreview.append(promptText);
 

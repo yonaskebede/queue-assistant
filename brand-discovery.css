@@ -1,0 +1,49 @@
+/* Crated discovery visuals. Keep numeral styling independently adjustable. */
+:root {
+  --crated-number-angle: -23deg;
+  --crated-mark-angle: -23deg;
+  --crated-track-name: #ffffff;
+  --crated-artist-name: #bdbdbd;
+}
+.brand-number {
+  display: inline-block;
+  font-family: Rubik, system-ui, sans-serif;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  transform: skewX(var(--crated-number-angle));
+  transform-origin: 50% 55%;
+}
+.brand-mark-single, .brand-mark-double {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  color: currentColor;
+  padding-inline: 3px;
+  vertical-align: middle;
+}
+.brand-mark-single::before, .brand-mark-double::before, .brand-mark-double::after {
+  content: "";
+  width: .52em;
+  height: 1em;
+  background: currentColor;
+  transform: skewX(var(--crated-mark-angle));
+}
+.brand-dig-icon {
+  display: block;
+  width: 100%;
+  height: auto;
+  color: #dedede;
+  overflow: visible;
+}
+.brand-dig-icon .crate-lift { transform: translateY(0); }
+.is-digging .brand-dig-icon .crate-lift {
+  animation: crated-dig-lift .8s ease-in-out infinite alternate;
+}
+@keyframes crated-dig-lift {
+  0%, 12% { transform: translateY(0); }
+  70%, 100% { transform: translateY(-18px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .is-digging .brand-dig-icon .crate-lift { animation: none; }
+}

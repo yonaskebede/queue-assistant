@@ -41,3 +41,39 @@
 .evolve-summary p{margin:0 0 6px;font-size:15px}
 .evolve-summary #more-group,.evolve-summary #less-group{margin:14px 0}
 @media(max-width:640px){.preview-heading h3{font-size:19px}.crate-art{width:52px;height:52px;flex-basis:52px}.track-choice,.feedback-row{padding:9px;gap:9px}.album-art{width:44px;height:44px}.feedback-group{gap:2px}.feedback-choice{width:44px;height:44px}.track-details strong{font-size:14px}}
+
+/* Interactive Discover preview — scoped to this feature page. */
+#discover-demo .branded-heading{display:flex;gap:12px;align-items:center}
+#discover-demo .branded-heading .brand-mark-double{font-size:.66em}
+.discover-interactive{max-width:660px;margin:0 auto;background:#202020;border:1px solid #383838;border-radius:16px;padding:24px}
+.discover-demo-top{margin-bottom:16px}
+.discover-demo-top h3{font-size:24px}
+.discover-example-description{color:#bdbdbd;font-size:14px;margin:0}
+.discover-steps{display:flex;list-style:none;padding:0;margin:0 0 20px;gap:8px}
+.discover-steps li{flex:1;min-width:0;border-bottom:2px solid #555;padding:0 4px 10px;text-align:center;font-size:13px;color:#bdbdbd}
+.discover-steps li[aria-current=step]{color:#fff;border-color:#1db954;font-weight:600}
+.discover-action,.discover-secondary{width:100%;min-height:46px;border-radius:8px;padding:10px 14px;font:inherit;font-weight:600;cursor:pointer}
+.discover-action{border:0;background:#1db954;color:#101010}
+.discover-action:hover{background:#36d56f}
+.discover-action:disabled{opacity:.6;cursor:wait}
+.discover-secondary{border:1px solid #555;background:transparent;color:#dedede}
+.discover-secondary:hover{background:#383838}
+.discover-label{display:block;font-size:16px;font-weight:600;margin:0 0 4px}
+.discover-hint{font-size:13px;color:#bdbdbd;margin:0 0 12px;line-height:1.5}
+.discover-note{border-top:1px solid #383838;margin:18px 0 0;padding-top:14px;font-size:12px}
+#discover-direction-input{width:100%;resize:vertical;min-height:126px;padding:14px;border:1px solid #555;background:#171717;color:#fff;border-radius:8px;font:inherit;font-size:14px;line-height:1.55;margin:0 0 12px}
+#discover-direction-input:focus-visible{outline:2px solid #1db954;outline-offset:2px}
+.discover-loading{min-height:214px;display:grid;place-content:center;justify-items:center;text-align:center}
+.discover-loading .brand-dig-icon{width:174px}
+.discover-loading p{font-size:14px;color:#dedede;margin:8px 0 0}
+.discover-tracks{list-style:none;display:grid;gap:4px;padding:0;margin:14px 0 16px}
+.discover-track{display:grid;grid-template-columns:42px minmax(0,1fr);align-items:center;gap:8px;padding:13px 14px;min-height:66px;border:1px solid #3a3a3a;background:#2b2b2b;border-radius:8px;overflow-wrap:anywhere}
+.discover-rank{font-size:25px;color:#dedede;justify-self:center}
+.discover-track strong{display:block;color:var(--crated-track-name);font-size:16px;line-height:1.35}
+.discover-artist{display:flex;align-items:center;gap:5px;color:var(--crated-artist-name);font-size:13px;line-height:1.5;margin-top:4px}
+.discover-artist .brand-mark-single{font-size:9px;padding-inline:2px}
+.discover-tracks.is-revealing .discover-track{animation:discover-track-enter .36s ease-out both;animation-delay:calc(var(--reveal-order)*160ms)}
+@keyframes discover-track-enter{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.discover-result-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media(max-width:640px){.discover-interactive{padding:16px}.discover-track{padding:12px 8px;grid-template-columns:30px minmax(0,1fr)}.discover-result-actions{grid-template-columns:1fr}.discover-track strong{font-size:15px}}
+@media(prefers-reduced-motion:reduce){.discover-tracks.is-revealing .discover-track{animation:none}}
