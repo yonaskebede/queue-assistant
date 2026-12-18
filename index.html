@@ -5,7 +5,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#121212">
-<title>Crated. — Music discovery</title>
+<title>Crated. — Discover differently</title>
+<meta name="description" content="Crated is a music discovery workspace for exploring sounds, refining recommendations and building Spotify playlists.">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -165,6 +166,35 @@ h1,h2,h3{font-weight:700}
 .brand-lockup{display:block;width:100%;height:auto;max-height:48px;overflow:visible}
 .welcome-art{color:#dedede;width:160px;max-width:60%;height:auto}
 .discovery-deck .deck-generate{font-weight:700}
+
+
+/* Public showcase: only affects the signed-out experience. */
+body:has(#welcome:not([hidden])){max-width:960px;padding:24px clamp(16px,4vw,44px)}
+body:has(#welcome:not([hidden])) .brand-bar{margin:8px 0 20px}
+#welcome{color:#dedede}
+#welcome .showcase-hero{text-align:center;padding:38px 0 28px}
+#welcome .welcome-art{display:block;width:112px;height:82px;margin:0 auto 18px;color:#dedede}
+#welcome .welcome-art svg{width:100%;height:100%}
+#welcome h1{font-size:clamp(32px,5.7vw,56px);line-height:1.08;letter-spacing:-1.8px;font-weight:800;margin:0 auto 14px;max-width:700px}
+#welcome .hero-copy{font-size:clamp(15px,2vw,18px);max-width:520px;color:#bdbdbd;margin:0 auto 24px}
+#welcome-login{max-width:320px;min-height:48px;margin:0 auto;display:block}
+#welcome-login:focus-visible,#welcome a:focus-visible{outline:2px solid #1DB954;outline-offset:4px}
+#welcome-status{font-size:12px;max-width:420px;margin:10px auto 0;min-height:18px}
+#welcome .showcase-section{padding:24px 0 8px;border-top:1px solid #333}
+#welcome .showcase-section h2{font-size:22px;letter-spacing:-.5px;margin:0 0 14px}
+#welcome .showcase-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#welcome .showcase-card{display:grid;grid-template-columns:92px minmax(0,1fr) 16px;gap:18px;align-items:center;text-decoration:none;color:#dedede;background:#242424;border:1px solid #383838;border-radius:14px;padding:22px;min-height:140px;transition:background .15s,border-color .15s}
+#welcome .showcase-card:hover{background:#303030;border-color:#666}
+#welcome .feature-icon{display:grid;place-items:center;width:92px;height:92px}
+#welcome .feature-icon svg{width:100%;height:100%;max-width:86px;max-height:78px}
+#welcome .feature-icon.discover svg{max-width:72px;max-height:78px}
+#welcome .feature-icon.evolve svg{max-width:78px;max-height:70px}
+#welcome .showcase-card h3{font-size:19px;font-weight:700;margin:0 0 6px;letter-spacing:-.3px}
+#welcome .showcase-card p{font-size:14px;line-height:1.45;margin:0;color:#bdbdbd}
+#welcome .feature-arrow{font-size:23px;color:#aaa;line-height:1}
+#welcome .showcase-footer{color:#8e8e8e;font-size:12px;text-align:center;margin:24px 0 8px}
+@media(max-width:640px){body:has(#welcome:not([hidden])){padding:16px}#welcome .showcase-hero{padding:24px 0 22px}#welcome .welcome-art{width:92px;height:65px;margin-bottom:14px}#welcome h1{letter-spacing:-1px}#welcome .hero-copy{margin-bottom:18px}#welcome .showcase-section{padding-top:18px}#welcome .showcase-grid{grid-template-columns:1fr;gap:9px}#welcome .showcase-card{grid-template-columns:58px minmax(0,1fr) 13px;gap:13px;padding:14px;min-height:96px}#welcome .feature-icon{width:58px;height:58px}#welcome .feature-icon svg{max-width:55px;max-height:54px}#welcome .feature-icon.discover svg{max-width:45px;max-height:54px}#welcome .feature-icon.evolve svg{max-width:54px;max-height:48px}#welcome .showcase-card h3{font-size:17px;margin-bottom:3px}#welcome .showcase-card p{font-size:13px}#welcome .showcase-section h2{font-size:19px}}
+@media(prefers-reduced-motion:reduce){#welcome .showcase-card{transition:none}}
 </style>
 <script src="./config.js"></script>
 </head>
@@ -178,11 +208,24 @@ h1,h2,h3{font-weight:700}
 </script>
 
 <header class="brand-bar"><button id="brand-home" type="button" aria-label="Crated home"><svg class="brand-lockup" viewBox="20 20 1100 205" aria-hidden="true"><defs><mask id="brand-cutouts" maskUnits="userSpaceOnUse" x="0" y="0" width="340" height="235"><g fill="white"><rect x="30" y="65" width="280" height="150" rx="25"/><path d="M125.692 30 h26 L73.164 215 H47.164 Z"/><path d="M203.692 30 h26 L151.164 215 H125.164 Z"/><path d="M281.692 30 h26 L229.164 215 H203.164 Z"/></g><g fill="black"><path d="M126.224 90 h52 l-42.447 100 h-52 Z"/><path d="M204.224 90 h52 l-42.447 100 h-52 Z"/></g></mask></defs><rect width="340" height="235" fill="currentColor" mask="url(#brand-cutouts)"/><text id="brand-wordmark" x="336" y="198" fill="currentColor" font-family="Rubik, Arial Black, sans-serif" font-size="165" font-weight="900" letter-spacing="-5.5">Crated.</text></svg></button><button id="profile-toggle" type="button" aria-label="Account menu" aria-expanded="false" hidden>♙</button></header>
-<section id="welcome">
- <svg class="welcome-art" xmlns="http://www.w3.org/2000/svg" viewBox="20 20 300 205" aria-hidden="true"><defs><mask id="welcome-cutouts" maskUnits="userSpaceOnUse" x="0" y="0" width="340" height="235"><g fill="white"><rect x="30" y="65" width="280" height="150" rx="25"/><path d="M125.692 30 h26 L73.164 215 H47.164 Z"/><path d="M203.692 30 h26 L151.164 215 H125.164 Z"/><path d="M281.692 30 h26 L229.164 215 H203.164 Z"/></g><g fill="black"><path d="M126.224 90 h52 l-42.447 100 h-52 Z"/><path d="M204.224 90 h52 l-42.447 100 h-52 Z"/></g></mask></defs><rect width="340" height="235" fill="currentColor" mask="url(#welcome-cutouts)"/></svg>
- <h1>Good music is worth digging for.</h1><p>Discover new music, develop your playlists and keep track of every find.</p>
- <ul class="welcome-features"><li>Discover your next favorite track</li><li>Build your music collection</li><li>Pick up on any device</li></ul>
- <button id="welcome-login" disabled>Continue with Spotify</button><p id="welcome-status" role="status">Checking account…</p>
+<section id="welcome" aria-label="About Crated">
+ <div class="showcase-hero">
+  <div class="welcome-art"><svg class="welcome-art-svg" viewBox="20 20 300 205" aria-hidden="true"><defs><mask id="welcome-cutouts" maskUnits="userSpaceOnUse" x="0" y="0" width="340" height="235"><g fill="white"><rect x="30" y="65" width="280" height="150" rx="25"/><path d="M125.692 30 h26 L73.164 215 H47.164 Z"/><path d="M203.692 30 h26 L151.164 215 H125.164 Z"/><path d="M281.692 30 h26 L229.164 215 H203.164 Z"/></g><g fill="black"><path d="M126.224 90 h52 l-42.447 100 h-52 Z"/><path d="M204.224 90 h52 l-42.447 100 h-52 Z"/></g></mask></defs><rect width="340" height="235" fill="currentColor" mask="url(#welcome-cutouts)"/></svg></div>
+  <h1>Good music is worth digging for.</h1>
+  <p class="hero-copy">Discover new sounds. Build a collection that's uniquely yours.</p>
+  <button id="welcome-login" disabled>Continue with Spotify</button>
+  <p id="welcome-status" role="status">Checking account…</p>
+ </div>
+ <div class="showcase-section">
+  <h2>Explore Crated</h2>
+  <div class="showcase-grid">
+   <a class="showcase-card" href="discover.html"><span class="feature-icon discover"><svg viewBox="65 22 160 186" aria-hidden="true" focusable="false" fill="currentColor" xmlns="http://www.w3.org/2000/svg"><defs><mask id="discover-gap" maskUnits="userSpaceOnUse" x="0" y="0" width="280" height="280"><rect width="280" height="280" fill="white"/><circle cx="145" cy="100" r="79" fill="black"/></mask></defs><path d="M104 136 h42 l-27.1663872 64 h-42 Z" mask="url(#discover-gap)"/><circle cx="145" cy="100" r="57" stroke="currentColor" stroke-width="26" fill="none"/></svg></span><span><h3>Discover</h3><p>Discover new music based on a mood, genre or playlist you already love.</p></span><span class="feature-arrow" aria-hidden="true">›</span></a>
+   <a class="showcase-card" href="crates.html"><span class="feature-icon crates"><svg viewBox="24 72 232 163" aria-hidden="true" focusable="false" fill="currentColor" xmlns="http://www.w3.org/2000/svg"><defs><mask id="crates-cutouts" maskUnits="userSpaceOnUse" x="0" y="0" width="280" height="260"><rect x="35" y="116" width="210" height="108" rx="18" fill="white"/><g transform="translate(20 0)"><path d="M159.6435 129 h34 l-34.807 82 h-34 Z" transform="translate(-2 -36)" fill="white" stroke="white" stroke-width="26" stroke-linejoin="miter"/><path d="M94.6435 129 h34 l-34.807 82 h-34 Z" fill="black"/><path d="M159.6435 129 h34 l-34.807 82 h-34 Z" transform="translate(-2 -36)" fill="black"/></g></mask></defs><rect width="280" height="260" mask="url(#crates-cutouts)"/></svg></span><span><h3>Create crates</h3><p>Create dedicated spaces for your musical interests that evolve with your tastes.</p></span><span class="feature-arrow" aria-hidden="true">›</span></a>
+   <a class="showcase-card" href="listen.html"><span class="feature-icon listen"><svg viewBox="0 35 238 165" aria-hidden="true" focusable="false" fill="currentColor" xmlns="http://www.w3.org/2000/svg"><path d="M52.5 110 L80.090862 45 H225.090862 L197.5 110 H172.5 L189.478992 70 H94.478992 L77.5 110 Z"/><path d="M37.5 120 h55 l-29.713236 70 h-55 Z M157.5 120 h55 l-29.713236 70 h-55 Z"/></svg></span><span><h3>Listen</h3><p>Listen to your discoveries without leaving your workspace.</p></span><span class="feature-arrow" aria-hidden="true">›</span></a>
+   <a class="showcase-card" href="evolve.html"><span class="feature-icon evolve"><svg viewBox="-8 70 188 120" aria-hidden="true" focusable="false" fill="currentColor" xmlns="http://www.w3.org/2000/svg"><path d="M25.468488 120 h34 l-25.468488 60 h-34 Z"/><path d="M80.957984 100 h34 l-33.957983999999996 80 h-34 Z"/><path d="M136.44747999999998 80 h34 l-42.44748 100 h-34 Z"/></svg></span><span><h3>Evolve</h3><p>Refine your collection as your musical tastes evolve.</p></span><span class="feature-arrow" aria-hidden="true">›</span></a>
+  </div>
+ </div>
+ <p class="showcase-footer">An independent music discovery project. Not affiliated with Spotify.</p>
 </section>
 <section id="account-panel" hidden aria-label="Your account">
  <h2>Your account</h2><p id="connection">Not connected</p><p id="cloud-status" role="status">Checking account…</p>
