@@ -156,6 +156,14 @@ body:has(#home:not([hidden])) .brand-bar{margin:0 0 10px}
 .discovery-deck .deck-status{font-size:13px;color:#dedede;min-height:20px;margin:-4px 0 10px}
 .discovery-deck .deck-generate{background:#383838;color:#fff;border:0;border-radius:10px;font-weight:750;margin:0;min-height:46px}
 .discovery-deck .deck-helper{font-size:12px;color:#bdbdbd;margin:8px 0 0;line-height:1.35}
+/* Compact project workspace controls. */
+#songs{display:block;min-height:125px;height:125px;max-height:250px;resize:none;overflow-y:auto}
+#song-actions{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:8px;margin-top:10px}
+#song-actions button{width:100%;min-width:0;min-height:44px;margin:0;padding:10px 8px;line-height:1.25;font-size:clamp(13px,3.7vw,15px)}
+#song-actions button:focus-visible,.project-heading .project-spotify:focus-visible{outline:2px solid #1DB954;outline-offset:3px}
+.project-heading h2{min-width:0}
+.project-heading .project-spotify{flex:0 0 44px;width:44px;height:44px;display:grid;place-items:center;border-radius:8px;color:#aaa;text-decoration:none}
+.project-heading .project-spotify:hover,.project-heading .project-spotify:focus-visible{color:#1DB954;background:#242424}
 /* v1.7.6 brand identity */
 body{background:#121212;color:#dedede}
 button{font-weight:600}
@@ -268,14 +276,16 @@ body:has(#welcome:not([hidden])) .brand-bar{margin:8px 0 20px}
 </form>
 <section id="workspace" hidden>
 <div id="project-context"></div>
-<textarea id="songs"
+<textarea id="songs" aria-label="Paste songs" rows="4"
 placeholder="Paste song titles and artists or Spotify track links, one per line:
 La Femme d'Argent — Air
 In the Waiting Line — Zero 7
 Loud Places — Jamie xx"></textarea>
 
-<button id="queue" disabled>Add all to Spotify queue</button>
-<button id="clear" class="secondary">Clear list</button>
+<div id="song-actions">
+  <button id="queue" disabled>Add all to Spotify queue</button>
+  <button id="clear" class="secondary">Clear list</button>
+</div>
 
 <p id="status" aria-live="polite"></p>
 <section id="batch-result" hidden></section>
@@ -553,6 +563,18 @@ function confirmBatch(rows) {
     panelButton(panel, "Cancel batch", () => finish(false), true);
   });
 }
+function resizeSongs(){
+  const input=$("songs");
+  if(!input.getClientRects().length)return;
+  const style=getComputedStyle(input);
+  const min=parseFloat(style.minHeight),max=parseFloat(style.maxHeight);
+  const border=parseFloat(style.borderTopWidth)+parseFloat(style.borderBottomWidth);
+  // Start from the compact height so deleted/cleared text can shrink the field.
+  input.style.height=min+"px";
+  input.style.height=Math.max(min,Math.min(max,input.scrollHeight+border))+"px";
+}
+$("songs").addEventListener("input",resizeSongs);
+window.addEventListener("resize",resizeSongs);
 let retryMode = false;
 function resetBatch(lines = []) {
   retryMode = false;
@@ -562,6 +584,8 @@ function resetBatch(lines = []) {
   $("songs").hidden = false;
   $("queue").hidden = false;
   $("clear").hidden = false;
+  $("song-actions").hidden = false;
+  resizeSongs();
   $("queue").disabled = !spotifyConnected;
   $("login").disabled = false;
   $("home-back").disabled = false;
@@ -585,6 +609,7 @@ async function addQueue() {
   $("songs").hidden = true;
   $("queue").hidden = true;
   $("clear").hidden = true;
+  $("song-actions").hidden = true;
   $("status").textContent = "";
   const rows = lines.map(line => ({line, state:"pending"}));
   const seen = new Set();
@@ -655,6 +680,7 @@ $("login").onclick = () => authorize().catch(e => log(e.message));
 $("queue").onclick = addQueue;
 $("clear").onclick = () => {
   $("songs").value = "";
+  resizeSongs();
   $("status").textContent = "";
 };
 
@@ -1105,7 +1131,12 @@ function renderProject() {
   const edit=element("button","",heading);edit.type="button";edit.className="project-edit";edit.title="Edit project";edit.setAttribute("aria-label","Edit project");
   edit.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5 4 4M4 20l4-1 12-12a2.8 2.8 0 0 0-4-4L4 15z"/></svg>';
   edit.onclick=()=>{if(!batchActive)openForm(p.kind,true);};
-  if(playlistId(p.link))panelButton(context,"View Spotify playlist tracks",()=>openPlaylistTracks(p),true);
+  const linkedPlaylist=playlistId(p.link);
+  if(linkedPlaylist){
+    const spotify=element("a","",heading);spotify.className="project-spotify";spotify.href="https://open.spotify.com/playlist/"+linkedPlaylist;spotify.target="_blank";spotify.rel="noopener noreferrer";spotify.title="Open in Spotify";spotify.setAttribute("aria-label","Open playlist in Spotify (opens in a new tab)");
+    spotify.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M13 5h6v6M19 5l-9 9M10 5H5v14h14v-5"/></svg>';
+  }
+  if(linkedPlaylist)panelButton(context,"View Spotify playlist tracks",()=>openPlaylistTracks(p),true);
   else panelButton(context,"Create Spotify playlist",()=>openCreatePlaylist(p),true);
   const discovery=element("div","",context);
   const deck=element("div","",discovery);deck.className="discovery-deck";
@@ -1160,7 +1191,6 @@ function renderProject() {
   const setDirectionExpanded=open=>{direction.classList.toggle("expanded",open);toggle.textContent=open?"Show less":"Read more";toggle.setAttribute("aria-expanded",String(open));};
   setDirectionExpanded(directionWasOpen);
   toggle.onclick=()=>setDirectionExpanded(toggle.getAttribute("aria-expanded")!=="true");
-  if (p.link) { const a = element("a","Open Spotify playlist",current); a.href = p.link; a.target = "_blank"; a.rel = "noopener noreferrer"; }
 
 
   const workflow=element("div","",context);
@@ -1239,6 +1269,7 @@ function openProject(id) {
   $("playlist-browser").hidden=true;$("backup-page").hidden=true;
   rememberCrate(id); activeProject = id; writeRoute(id?{page:"project",id}:{page:"queue"}); $("home").hidden = true; $("project-form").hidden = true; $("workspace").hidden = false;
   renderProject();
+  resizeSongs();
 }
 function recordSession(id, rows) {
   if (!id) return;
