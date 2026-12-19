@@ -147,21 +147,27 @@ body:has(#home:not([hidden])) .brand-bar{margin:0 0 10px}
 .listening-dialog p{font-size:13px;color:#ccc}
 .listen-track{color:#1db954!important}
 .playlist-link-back{display:block;width:auto;min-height:44px;padding:0 4px;background:transparent;color:#b3b3b3;border:0;font-size:14px;text-align:left;margin:0 0 8px}
-.discovery-deck{box-sizing:border-box;max-width:320px;margin:12px auto;background:#242424;border-radius:16px;padding:14px;text-align:center}
-.deck-surface{display:flex;flex-direction:column;align-items:center;gap:3px}
-.discovery-deck .recommendation-count{display:flex;flex-wrap:nowrap;justify-content:center;gap:8px;margin:0;padding:6px;background:#171717;border-radius:15px}
-.discovery-deck .recommendation-count .count-circle{width:44px;height:44px;flex:0 0 44px;border:0;background:#383838;color:#dedede;font-size:19px;font-weight:800;letter-spacing:-.7px}
-.discovery-deck .recommendation-count .count-circle[aria-pressed="true"]{background:#1db954;color:#101010}
-.discovery-deck .brand-dig-icon{width:min(72%,190px);margin:6px auto 0}
-.discovery-deck .deck-status{font-size:13px;color:#dedede;min-height:20px;margin:-4px 0 10px}
-.discovery-deck .deck-generate{background:#383838;color:#fff;border:0;border-radius:10px;font-weight:750;margin:0;min-height:46px}
-.discovery-deck .deck-helper{font-size:12px;color:#bdbdbd;margin:8px 0 0;line-height:1.35}
+.discovery-deck{box-sizing:border-box;max-width:320px;margin:12px auto;background:transparent;padding:0;text-align:center;display:flex;flex-direction:column;align-items:center;gap:3px}
+.deck-surface{display:flex;flex-direction:column;align-items:center;gap:3px;width:100%}
+.discovery-deck .recommendation-count{display:flex;flex-wrap:nowrap;justify-content:center;gap:7px;margin:0;padding:0;background:transparent}
+.discovery-deck .recommendation-count .count-circle{width:44px;height:44px;flex:0 0 44px;border:0;background:transparent;color:#aaa;font-size:24px;font-weight:800;letter-spacing:-1px;border-radius:8px}
+.discovery-deck .recommendation-count .count-circle[aria-pressed="true"]{background:transparent;color:#1db954}
+.discovery-deck .recommendation-count .brand-number{margin:0}
+.discovery-deck .recommendation-count .count-circle:focus-visible,.discovery-deck .deck-generate:focus-visible{outline:2px solid #1db954;outline-offset:3px}
+.discovery-deck .deck-generate{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:auto;min-width:120px;min-height:44px;padding:0 12px 5px;margin:0;background:transparent;color:#dedede;border:0;border-radius:12px;font-weight:700}
+.discovery-deck .deck-generate:not(:disabled):hover{color:#fff}
+.discovery-deck .deck-generate:disabled,.discovery-deck .count-circle:disabled{opacity:1}
+.discovery-deck .deck-generate .brand-dig-icon{width:148px;max-width:100%;height:auto;margin:0;color:inherit}
+.discovery-deck .deck-status{font-size:12px;color:#bdbdbd;min-height:18px;margin:0;line-height:1.4}
 /* Compact project workspace controls. */
 #songs{display:block;min-height:125px;height:125px;max-height:250px;resize:none;overflow-y:auto}
 #song-actions{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:8px;margin-top:10px}
 #song-actions button{width:100%;min-width:0;min-height:44px;margin:0;padding:10px 8px;line-height:1.25;font-size:clamp(13px,3.7vw,15px)}
 #song-actions button:focus-visible,.project-heading .project-spotify:focus-visible{outline:2px solid #1DB954;outline-offset:3px}
 .project-heading h2{min-width:0}
+.project-heading .project-title{display:flex;align-items:baseline;gap:8px}
+.project-heading .project-title .brand-mark-single{align-self:flex-start;margin-top:.25em;font-size:.7em;flex:none}
+.project-heading .project-title-text{min-width:0;overflow-wrap:anywhere}
 .project-heading .project-spotify{flex:0 0 44px;width:44px;height:44px;display:grid;place-items:center;border-radius:8px;color:#aaa;text-decoration:none}
 .project-heading .project-spotify:hover,.project-heading .project-spotify:focus-visible{color:#1DB954;background:#242424}
 /* v1.7.6 brand identity */
@@ -1127,7 +1133,9 @@ function renderProject() {
   const p = projects.find(x=>x.id===activeProject);
   if (!p) { element("h2","Quick queue",context); return; }
   const heading=element("div","",context);heading.className="project-heading";
-  element("h2",p.name,heading);
+  const name=element("h2","",heading);name.className="project-title";
+  const mark=element("span","",name);mark.className="brand-mark-single";mark.setAttribute("aria-hidden","true");
+  element("span",p.name,name).className="project-title-text";
   const edit=element("button","",heading);edit.type="button";edit.className="project-edit";edit.title="Edit project";edit.setAttribute("aria-label","Edit project");
   edit.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5 4 4M4 20l4-1 12-12a2.8 2.8 0 0 0-4-4L4 15z"/></svg>';
   edit.onclick=()=>{if(!batchActive)openForm(p.kind,true);};
@@ -1149,16 +1157,16 @@ function renderProject() {
   const countButtons=[];
   for(const n of [5,10,20]){
     const btn=element("button","",countGroup);btn.type="button";btn.className="count-circle";element("span",String(n),btn).className="brand-number";btn.setAttribute("aria-label",n+" recommendations");btn.setAttribute("aria-pressed",String(n===selectedCount));countButtons.push(btn);
-    btn.onclick=()=>{selectedCount=n;for(const button of countButtons)button.setAttribute("aria-pressed",String(Number(button.textContent)===n));refreshPrompt();};
+    btn.onclick=()=>{selectedCount=n;for(const button of countButtons)button.setAttribute("aria-pressed",String(Number(button.textContent)===n));refreshPrompt();generate.setAttribute("aria-label","Discover "+n+" songs");};
   }
-  surface.insertAdjacentHTML("beforeend","<svg class=\"brand-dig-icon brand-loader\" width=\"190\" height=\"130\" viewBox=\"20 20 300 205\" aria-hidden=\"true\" focusable=\"false\" xmlns=\"http://www.w3.org/2000/svg\"><defs><mask id=\"app-discovery-loader-logo\" maskUnits=\"userSpaceOnUse\" x=\"0\" y=\"0\" width=\"340\" height=\"235\"><g fill=\"white\"><rect x=\"30\" y=\"65\" width=\"280\" height=\"150\" rx=\"25\"/><path d=\"M125.692 30 h26 L73.164 215 H47.164 Z\"/><path d=\"M203.692 30 h26 L151.164 215 H125.164 Z\"/><path d=\"M281.692 30 h26 L229.164 215 H203.164 Z\"/></g><g fill=\"black\"><path d=\"M126.224 90 h52 l-42.447 100 h-52 Z\"/><path d=\"M204.224 90 h52 l-42.447 100 h-52 Z\"/></g></mask><clipPath id=\"app-discovery-loader-reveal\" clipPathUnits=\"userSpaceOnUse\"><rect class=\"loader-fill-boundary\" x=\"0\" y=\"0\" width=\"340\" height=\"235\"/></clipPath><mask id=\"app-discovery-loader-unfilled\" maskUnits=\"userSpaceOnUse\" x=\"0\" y=\"0\" width=\"340\" height=\"235\"><rect width=\"340\" height=\"235\" fill=\"white\"/><rect class=\"loader-fill-boundary\" width=\"340\" height=\"235\" fill=\"black\"/></mask></defs><g mask=\"url(#app-discovery-loader-unfilled)\" fill=\"currentColor\"><path class=\"loader-pause-left\" d=\"M126.224 90 h52 l-42.447 100 h-52 Z\"/><path class=\"loader-pause-right\" d=\"M204.224 90 h52 l-42.447 100 h-52 Z\"/></g><g clip-path=\"url(#app-discovery-loader-reveal)\"><rect width=\"340\" height=\"235\" fill=\"currentColor\" mask=\"url(#app-discovery-loader-logo)\"/></g></svg>");
-  const deckStatus=element("p","",deck);deckStatus.className="deck-status";deckStatus.setAttribute("role","status");deckStatus.setAttribute("aria-live","polite");
+  const generate=element("button","",surface);generate.type="button";generate.className="deck-generate";generate.setAttribute("aria-label","Discover "+selectedCount+" songs");
+  generate.insertAdjacentHTML("beforeend","<svg class=\"brand-dig-icon brand-loader\" width=\"190\" height=\"130\" viewBox=\"20 20 300 205\" aria-hidden=\"true\" focusable=\"false\" xmlns=\"http://www.w3.org/2000/svg\"><defs><mask id=\"app-discovery-loader-logo\" maskUnits=\"userSpaceOnUse\" x=\"0\" y=\"0\" width=\"340\" height=\"235\"><g fill=\"white\"><rect x=\"30\" y=\"65\" width=\"280\" height=\"150\" rx=\"25\"/><path d=\"M125.692 30 h26 L73.164 215 H47.164 Z\"/><path d=\"M203.692 30 h26 L151.164 215 H125.164 Z\"/><path d=\"M281.692 30 h26 L229.164 215 H203.164 Z\"/></g><g fill=\"black\"><path d=\"M126.224 90 h52 l-42.447 100 h-52 Z\"/><path d=\"M204.224 90 h52 l-42.447 100 h-52 Z\"/></g></mask><clipPath id=\"app-discovery-loader-reveal\" clipPathUnits=\"userSpaceOnUse\"><rect class=\"loader-fill-boundary\" x=\"0\" y=\"0\" width=\"340\" height=\"235\"/></clipPath><mask id=\"app-discovery-loader-unfilled\" maskUnits=\"userSpaceOnUse\" x=\"0\" y=\"0\" width=\"340\" height=\"235\"><rect width=\"340\" height=\"235\" fill=\"white\"/><rect class=\"loader-fill-boundary\" width=\"340\" height=\"235\" fill=\"black\"/></mask></defs><g mask=\"url(#app-discovery-loader-unfilled)\" fill=\"currentColor\"><path class=\"loader-pause-left\" d=\"M126.224 90 h52 l-42.447 100 h-52 Z\"/><path class=\"loader-pause-right\" d=\"M204.224 90 h52 l-42.447 100 h-52 Z\"/></g><g clip-path=\"url(#app-discovery-loader-reveal)\"><rect width=\"340\" height=\"235\" fill=\"currentColor\" mask=\"url(#app-discovery-loader-logo)\"/></g></svg>");
+  element("span","Discover",generate).className="deck-label";
+  const deckStatus=element("p","Copies your discovery prompt.",deck);deckStatus.className="deck-status";deckStatus.setAttribute("role","status");deckStatus.setAttribute("aria-live","polite");
   const promptPreview=document.createElement("details"); 
   const promptText=document.createElement("textarea");promptText.readOnly=true;promptText.rows=8;promptText.setAttribute("aria-label","Generated discovery prompt");
   const refreshPrompt=()=>{promptText.value=discoveryPrompt(p,selectedCount);};
   refreshPrompt();
-  const generate=element("button","Discover",deck);generate.type="button";generate.className="deck-generate";
-  element("p","Copies a personalized prompt for your AI assistant.",deck).className="deck-helper";
   // Fixed-duration preview until the native AI integration is available.
   const DISCOVERY_PREVIEW_MS=2400;
   generate.onclick=async()=>{
@@ -1167,7 +1175,7 @@ function renderProject() {
     deck.classList.add("is-digging");surface.setAttribute("aria-busy","true");deckStatus.textContent="Digging through crates...";
     const owner=accountId;
     const animation=new Promise(resolve=>setTimeout(()=>{
-      deck.classList.remove("is-digging");surface.removeAttribute("aria-busy");deckStatus.textContent="";resolve();
+      deck.classList.remove("is-digging");surface.removeAttribute("aria-busy");deckStatus.textContent="Copies your discovery prompt.";resolve();
     },DISCOVERY_PREVIEW_MS));
     let copied=false;
     // Clipboard write starts during the user gesture; delay the notification, not the write.
