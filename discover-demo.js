@@ -10,7 +10,7 @@
   const results = get("discover-results-heading");
   const list = root.querySelector(".discover-tracks");
   const PREVIEW_MS = 2400;
-  const exampleDirection = "Upbeat jungle and drum & bass with distinct Jamaican and reggae influences. Prioritize sound system culture, reggae vocals and Caribbean rhythms. Avoid generic liquid D&B and aggressive jungle that lacks these influences.";
+  const exampleDirection = "R&B and neo-soul centered on self-expression, friendship, personal growth and optimism. Exclude songs primarily about romantic relationships, heartbreak or desire.";
   let stage = "analyze", timer = null;
   function show(next) {
     stage = next;
