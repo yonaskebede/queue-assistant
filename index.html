@@ -150,16 +150,16 @@ body:has(#home:not([hidden])) .brand-bar{margin:0 0 10px}
 .discovery-deck{box-sizing:border-box;max-width:320px;margin:12px auto 17px;background:transparent;padding:0;text-align:center;display:flex;flex-direction:column;align-items:center;gap:1px}
 .deck-surface{display:flex;flex-direction:column;align-items:center;gap:4px;width:100%}
 .discovery-deck .recommendation-count{display:flex;flex-wrap:nowrap;justify-content:center;gap:5px;margin:0;padding:0;background:transparent;max-width:100%}
-.discovery-deck .recommendation-count .count-circle,.discovery-deck .recommendation-count .analyze-mode{display:grid;place-items:center;width:57px;height:57px;flex:0 0 57px;padding:0;margin:0;border:0;background:transparent;color:#aaa;font-size:31px;font-weight:800;letter-spacing:-1px;border-radius:8px}
+.discovery-deck .recommendation-count .count-circle,.discovery-deck .recommendation-count .analyze-mode{display:grid;place-items:center;width:57px;height:57px;flex:0 0 57px;padding:0;margin:0;border:0;background:transparent;color:#aaa;font-size:28.83px;font-weight:800;letter-spacing:-1px;border-radius:8px}
 .discovery-deck .recommendation-count .analyze-mode svg{width:44px;height:44px;display:block}
 .discovery-deck .recommendation-count .mode-divider{width:1px;height:30px;background:#383838;margin:0 1px;flex:none}
 .discovery-deck .recommendation-count button[aria-pressed="true"]{background:transparent;color:#1db954}
-.discovery-deck .recommendation-count .brand-number{margin:0}
+.discovery-deck .recommendation-count .brand-count-glyph{display:block;height:26px;width:auto;overflow:visible;transform:skewX(-12deg);transform-origin:center}
 .discovery-deck .recommendation-count button:focus-visible,.discovery-deck .deck-generate:focus-visible,.project-discovery-actions button:focus-visible{outline:2px solid #1db954;outline-offset:3px}
 .discovery-deck .deck-generate{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:auto;min-width:120px;min-height:44px;padding:0 12px 4px;margin:0;background:transparent;color:#dedede;border:0;border-radius:12px;font-weight:700;font-size:18px}
 .discovery-deck .deck-generate:not(:disabled):hover{color:#fff}
 .discovery-deck .deck-generate:disabled,.discovery-deck .count-circle:disabled{opacity:1}
-.discovery-deck .deck-generate .brand-dig-icon{width:192px;max-width:100%;height:auto;margin:0;color:inherit}
+.discovery-deck .deck-generate .brand-dig-icon{width:211.2px;max-width:100%;height:auto;margin:0;color:inherit}
 .discovery-deck .deck-status{font-size:12px;color:#bdbdbd;min-height:18px;margin:0;line-height:1.4}
 .project-discovery-actions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin:0 0 12px}
 .project-discovery-actions button{display:flex;align-items:center;justify-content:center;gap:7px;min-width:0;width:100%;margin:0;min-height:50px;padding:9px 7px;font-size:clamp(12px,3.2vw,14px);line-height:1.25;text-align:center;background:#303030;color:#dedede;border-radius:28px;overflow-wrap:anywhere}
@@ -187,8 +187,9 @@ body:has(#home:not([hidden])) .brand-bar{margin:0 0 10px}
 #song-actions button{width:100%;min-width:0;min-height:44px;margin:0;padding:10px 8px;line-height:1.25;font-size:clamp(13px,3.7vw,15px)}
 #song-actions button:focus-visible,.project-heading .project-spotify:focus-visible{outline:2px solid #1DB954;outline-offset:3px}
 .project-heading h2{min-width:0}
-.project-heading .project-title{display:flex;align-items:baseline;gap:8px}
-.project-heading .project-title .brand-mark-single{align-self:flex-start;margin-top:.25em;font-size:.7em;flex:none}
+.project-heading .project-title{display:flex;align-items:baseline;gap:8px;font-size:26px;line-height:1.2}
+.project-heading .project-title .brand-mark-single{position:relative;display:block;align-self:baseline;flex:none;width:.36em;height:.72em;height:1cap;padding:0;margin:0 .16em;font-size:inherit}
+.project-heading .project-title .brand-mark-single::before{position:absolute;inset:0;width:100%;height:100%}
 .project-heading .project-title-text{min-width:0;overflow-wrap:anywhere}
 .project-heading .project-spotify{flex:0 0 44px;width:44px;height:44px;display:grid;place-items:center;border-radius:8px;color:#aaa;text-decoration:none}
 .project-heading .project-spotify:hover,.project-heading .project-spotify:focus-visible{color:#1DB954;background:#242424}
@@ -243,10 +244,10 @@ body:has(#welcome:not([hidden])) .brand-bar{margin:8px 0 20px}
     window.CRATED_CONFIG.showEnvironmentBanner !== true;
 </script>
 
-<header class="brand-bar"><button id="brand-home" type="button" aria-label="Crated home"><svg class="brand-lockup" viewBox="20 20 1100 205" aria-hidden="true"><defs><mask id="brand-cutouts" maskUnits="userSpaceOnUse" x="0" y="0" width="340" height="235"><g fill="white"><rect x="30" y="65" width="280" height="150" rx="25"/><path d="M125.692 30 h26 L73.164 215 H47.164 Z"/><path d="M203.692 30 h26 L151.164 215 H125.164 Z"/><path d="M281.692 30 h26 L229.164 215 H203.164 Z"/></g><g fill="black"><path d="M126.224 90 h52 l-42.447 100 h-52 Z"/><path d="M204.224 90 h52 l-42.447 100 h-52 Z"/></g></mask></defs><rect width="340" height="235" fill="currentColor" mask="url(#brand-cutouts)"/><text id="brand-wordmark" x="336" y="198" fill="currentColor" font-family="Rubik, Arial Black, sans-serif" font-size="165" font-weight="900" letter-spacing="-5.5">Crated.</text></svg></button><button id="profile-toggle" type="button" aria-label="Account menu" aria-expanded="false" hidden>♙</button></header>
+<header class="brand-bar"><button id="brand-home" type="button" aria-label="Crated home"><svg class="brand-lockup" viewBox="20 20 1100 205" aria-hidden="true"><defs><mask id="brand-cutouts" maskUnits="userSpaceOnUse" x="0" y="0" width="340" height="235"><g fill="white"><rect x="30" y="65" width="280" height="150" rx="25"/><path d="M125.692 30 h26 L83.776 190 H57.776 Z"/><path d="M203.692 30 h26 L151.164 215 H125.164 Z"/><path d="M281.692 30 h26 L229.164 215 H203.164 Z"/></g><g fill="black"><path d="M126.224 90 h52 l-42.447 100 h-52 Z"/><path d="M204.224 90 h52 l-42.447 100 h-52 Z"/></g></mask></defs><rect width="340" height="235" fill="currentColor" mask="url(#brand-cutouts)"/><text id="brand-wordmark" x="336" y="198" fill="currentColor" font-family="Rubik, Arial Black, sans-serif" font-size="165" font-weight="900" letter-spacing="-5.5">Crated.</text></svg></button><button id="profile-toggle" type="button" aria-label="Account menu" aria-expanded="false" hidden>♙</button></header>
 <section id="welcome" aria-label="About Crated">
  <div class="showcase-hero">
-  <div class="welcome-art"><svg class="welcome-art-svg" viewBox="20 20 300 205" aria-hidden="true"><defs><mask id="welcome-cutouts" maskUnits="userSpaceOnUse" x="0" y="0" width="340" height="235"><g fill="white"><rect x="30" y="65" width="280" height="150" rx="25"/><path d="M125.692 30 h26 L73.164 215 H47.164 Z"/><path d="M203.692 30 h26 L151.164 215 H125.164 Z"/><path d="M281.692 30 h26 L229.164 215 H203.164 Z"/></g><g fill="black"><path d="M126.224 90 h52 l-42.447 100 h-52 Z"/><path d="M204.224 90 h52 l-42.447 100 h-52 Z"/></g></mask></defs><rect width="340" height="235" fill="currentColor" mask="url(#welcome-cutouts)"/></svg></div>
+  <div class="welcome-art"><svg class="welcome-art-svg" viewBox="20 20 300 205" aria-hidden="true"><defs><mask id="welcome-cutouts" maskUnits="userSpaceOnUse" x="0" y="0" width="340" height="235"><g fill="white"><rect x="30" y="65" width="280" height="150" rx="25"/><path d="M125.692 30 h26 L83.776 190 H57.776 Z"/><path d="M203.692 30 h26 L151.164 215 H125.164 Z"/><path d="M281.692 30 h26 L229.164 215 H203.164 Z"/></g><g fill="black"><path d="M126.224 90 h52 l-42.447 100 h-52 Z"/><path d="M204.224 90 h52 l-42.447 100 h-52 Z"/></g></mask></defs><rect width="340" height="235" fill="currentColor" mask="url(#welcome-cutouts)"/></svg></div>
   <h1>Good music is worth digging for.</h1>
   <p class="hero-copy">Discover new sounds. Build a collection that's uniquely yours.</p>
   <button id="welcome-login" disabled>Continue with Spotify</button>
@@ -1197,16 +1198,23 @@ function renderProject() {
   const countGroup=element("div","",surface);countGroup.className="recommendation-count";countGroup.setAttribute("role","group");countGroup.setAttribute("aria-label","Discovery or playlist analysis");
   const analyze=element("button","",countGroup);analyze.type="button";analyze.className="analyze-mode";analyze.setAttribute("aria-label","Analyze playlist");analyze.setAttribute("aria-pressed","false");analyze.disabled=!linkedPlaylist;
   analyze.title=linkedPlaylist?"Analyze playlist":"Link a Spotify playlist to analyze it";
-  analyze.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 10v4 M6 7v10 M10 3v18 M14 8v8 M18 5v14 M22 10v4"/></svg>';
+  // The approved seven-bar waveform: 25, 54, 31, 78, 31, 54, 25 percent.
+  analyze.innerHTML='<svg viewBox="0 0 44 44" width="44" height="44" fill="currentColor" aria-hidden="true" focusable="false"><g transform="translate(22 22) skewX(-23)"><rect x="-19.305" y="-5.500" width="3.630" height="11.000"/><rect x="-13.475" y="-11.880" width="3.630" height="23.760"/><rect x="-7.645" y="-6.820" width="3.630" height="13.640"/><rect x="-1.815" y="-17.160" width="3.630" height="34.320"/><rect x="4.015" y="-6.820" width="3.630" height="13.640"/><rect x="9.845" y="-11.880" width="3.630" height="23.760"/><rect x="15.675" y="-5.500" width="3.630" height="11.000"/></g></svg>';
   const divider=element("span","",countGroup);divider.className="mode-divider";divider.setAttribute("aria-hidden","true");
   analyze.onclick=()=>selectMode("analyze");
+  // Original block numeral artwork, independent of the shared display font.
+  const countGlyphs={
+    5:'<svg class="brand-count-glyph" viewBox="-2 -2 24 28" width="24" height="28" fill="currentColor" aria-hidden="true" focusable="false"><path d="M0 0H20V6H6V9H20V24H0V18H14V15H0Z" transform="translate(0 0)" fill-rule="evenodd"/></svg>',
+    10:'<svg class="brand-count-glyph" viewBox="-2 -2 36 28" width="36" height="28" fill="currentColor" aria-hidden="true" focusable="false"><path d="M0 0H8V24H2V6H0Z" transform="translate(0 0)" fill-rule="evenodd"/><path d="M0 0H20V24H0Z M6 6V18H14V6Z" transform="translate(12 0)" fill-rule="evenodd"/></svg>',
+    20:'<svg class="brand-count-glyph" viewBox="-2 -2 48 28" width="48" height="28" fill="currentColor" aria-hidden="true" focusable="false"><path d="M0 0H20V15H6V18H20V24H0V9H14V6H0Z" transform="translate(0 0)" fill-rule="evenodd"/><path d="M0 0H20V24H0Z M6 6V18H14V6Z" transform="translate(24 0)" fill-rule="evenodd"/></svg>'
+  };
   const countButtons=[];
   for(const n of [5,10,20]){
-    const btn=element("button","",countGroup);btn.type="button";btn.className="count-circle";element("span",String(n),btn).className="brand-number";btn.setAttribute("aria-label",n+" recommendations");btn.setAttribute("aria-pressed",String(n===selectedMode));countButtons.push(btn);
+    const btn=element("button","",countGroup);btn.type="button";btn.className="count-circle";btn.dataset.count=String(n);btn.innerHTML=countGlyphs[n];btn.setAttribute("aria-label",n+" recommendations");btn.setAttribute("aria-pressed",String(n===selectedMode));countButtons.push(btn);
     btn.onclick=()=>selectMode(n);
   }
   const generate=element("button","",surface);generate.type="button";generate.className="deck-generate";generate.setAttribute("aria-label","Discover "+selectedMode+" songs");
-  generate.insertAdjacentHTML("beforeend","<svg class=\"brand-dig-icon brand-loader\" width=\"190\" height=\"130\" viewBox=\"20 20 300 205\" aria-hidden=\"true\" focusable=\"false\" xmlns=\"http://www.w3.org/2000/svg\"><defs><mask id=\"app-discovery-loader-logo\" maskUnits=\"userSpaceOnUse\" x=\"0\" y=\"0\" width=\"340\" height=\"235\"><g fill=\"white\"><rect x=\"30\" y=\"65\" width=\"280\" height=\"150\" rx=\"25\"/><path d=\"M125.692 30 h26 L73.164 215 H47.164 Z\"/><path d=\"M203.692 30 h26 L151.164 215 H125.164 Z\"/><path d=\"M281.692 30 h26 L229.164 215 H203.164 Z\"/></g><g fill=\"black\"><path d=\"M126.224 90 h52 l-42.447 100 h-52 Z\"/><path d=\"M204.224 90 h52 l-42.447 100 h-52 Z\"/></g></mask><clipPath id=\"app-discovery-loader-reveal\" clipPathUnits=\"userSpaceOnUse\"><rect class=\"loader-fill-boundary\" x=\"0\" y=\"0\" width=\"340\" height=\"235\"/></clipPath><mask id=\"app-discovery-loader-unfilled\" maskUnits=\"userSpaceOnUse\" x=\"0\" y=\"0\" width=\"340\" height=\"235\"><rect width=\"340\" height=\"235\" fill=\"white\"/><rect class=\"loader-fill-boundary\" width=\"340\" height=\"235\" fill=\"black\"/></mask></defs><g mask=\"url(#app-discovery-loader-unfilled)\" fill=\"currentColor\"><path class=\"loader-pause-left\" d=\"M126.224 90 h52 l-42.447 100 h-52 Z\"/><path class=\"loader-pause-right\" d=\"M204.224 90 h52 l-42.447 100 h-52 Z\"/></g><g clip-path=\"url(#app-discovery-loader-reveal)\"><rect width=\"340\" height=\"235\" fill=\"currentColor\" mask=\"url(#app-discovery-loader-logo)\"/></g></svg>");
+  generate.insertAdjacentHTML("beforeend","<svg class=\"brand-dig-icon brand-loader\" width=\"190\" height=\"130\" viewBox=\"20 20 300 205\" aria-hidden=\"true\" focusable=\"false\" xmlns=\"http://www.w3.org/2000/svg\"><defs><mask id=\"app-discovery-loader-logo\" maskUnits=\"userSpaceOnUse\" x=\"0\" y=\"0\" width=\"340\" height=\"235\"><g fill=\"white\"><rect x=\"30\" y=\"65\" width=\"280\" height=\"150\" rx=\"25\"/><path d=\"M125.692 30 h26 L83.776 190 H57.776 Z\"/><path d=\"M203.692 30 h26 L151.164 215 H125.164 Z\"/><path d=\"M281.692 30 h26 L229.164 215 H203.164 Z\"/></g><g fill=\"black\"><path d=\"M126.224 90 h52 l-42.447 100 h-52 Z\"/><path d=\"M204.224 90 h52 l-42.447 100 h-52 Z\"/></g></mask><clipPath id=\"app-discovery-loader-reveal\" clipPathUnits=\"userSpaceOnUse\"><rect class=\"loader-fill-boundary\" x=\"0\" y=\"0\" width=\"340\" height=\"235\"/></clipPath><mask id=\"app-discovery-loader-unfilled\" maskUnits=\"userSpaceOnUse\" x=\"0\" y=\"0\" width=\"340\" height=\"235\"><rect width=\"340\" height=\"235\" fill=\"white\"/><rect class=\"loader-fill-boundary\" width=\"340\" height=\"235\" fill=\"black\"/></mask></defs><g mask=\"url(#app-discovery-loader-unfilled)\" fill=\"currentColor\"><path class=\"loader-pause-left\" d=\"M126.224 90 h52 l-42.447 100 h-52 Z\"/><path class=\"loader-pause-right\" d=\"M204.224 90 h52 l-42.447 100 h-52 Z\"/></g><g clip-path=\"url(#app-discovery-loader-reveal)\"><rect width=\"340\" height=\"235\" fill=\"currentColor\" mask=\"url(#app-discovery-loader-logo)\"/></g></svg>");
   const deckLabel=element("span","Discover",generate);deckLabel.className="deck-label";
   const deckStatus=element("p","Generate 10 song recommendations via ChatGPT.",deck);deckStatus.className="deck-status";deckStatus.setAttribute("role","status");deckStatus.setAttribute("aria-live","polite");
   const promptPreview=document.createElement("details"); 
@@ -1217,7 +1225,7 @@ function renderProject() {
   const selectMode=mode=>{
     if(generate.disabled||(mode==="analyze"&&!linkedPlaylist))return;
     selectedMode=mode;analyze.setAttribute("aria-pressed",String(mode==="analyze"));
-    for(const button of countButtons)button.setAttribute("aria-pressed",String(Number(button.textContent)===mode));
+    for(const button of countButtons)button.setAttribute("aria-pressed",String(Number(button.dataset.count)===mode));
     deckLabel.textContent=mode==="analyze"?"Analyze":"Discover";
     generate.setAttribute("aria-label",mode==="analyze"?"Analyze playlist":"Discover "+mode+" songs");
     deckStatus.textContent=modeDescription();promptPreview.hidden=mode==="analyze";refreshPrompt();
