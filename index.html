@@ -1264,7 +1264,7 @@ function renderProject() {
   const projectActions=element("div","",discovery);projectActions.className="project-discovery-actions";
   const playlistAction=element("button","",projectActions);playlistAction.type="button";playlistAction.className="secondary";
   playlistAction.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h13M4 10h13M4 14h7M16 19v-8l5-2v8M16 19a2 2 0 1 0-4 0 2 2 0 0 0 4 0M21 17a2 2 0 1 0-4 0 2 2 0 0 0 4 0"/></svg>';
-  element("span",linkedPlaylist?"View Spotify playlist tracks":"Create Spotify playlist",playlistAction);
+  element("span",linkedPlaylist?"Spotify playlist tracks":"Create Spotify playlist",playlistAction);
   playlistAction.onclick=()=>linkedPlaylist?openPlaylistTracks(p):openCreatePlaylist(p);
   const historyButton=element("button","",projectActions);historyButton.type="button";historyButton.className="secondary";
   historyButton.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 1 2.6 6.4M3 4v8h8M12 8v5l3 2"/></svg>';
