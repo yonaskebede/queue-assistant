@@ -1198,8 +1198,8 @@ function renderProject() {
   const countGroup=element("div","",surface);countGroup.className="recommendation-count";countGroup.setAttribute("role","group");countGroup.setAttribute("aria-label","Discovery or playlist analysis");
   const analyze=element("button","",countGroup);analyze.type="button";analyze.className="analyze-mode";analyze.setAttribute("aria-label","Analyze playlist");analyze.setAttribute("aria-pressed","false");analyze.disabled=!linkedPlaylist;
   analyze.title=linkedPlaylist?"Analyze playlist":"Link a Spotify playlist to analyze it";
-  // The approved seven-bar waveform: 25, 54, 31, 78, 31, 54, 25 percent.
-  analyze.innerHTML='<svg viewBox="0 0 44 44" width="44" height="44" fill="currentColor" aria-hidden="true" focusable="false"><g transform="translate(22 22) skewX(-23)"><rect x="-19.305" y="-5.500" width="3.630" height="11.000"/><rect x="-13.475" y="-11.880" width="3.630" height="23.760"/><rect x="-7.645" y="-6.820" width="3.630" height="13.640"/><rect x="-1.815" y="-17.160" width="3.630" height="34.320"/><rect x="4.015" y="-6.820" width="3.630" height="13.640"/><rect x="9.845" y="-11.880" width="3.630" height="23.760"/><rect x="15.675" y="-5.500" width="3.630" height="11.000"/></g></svg>';
+  // The approved seven-bar waveform: 20, 46, 33, 65, 33, 46, 20 percent.
+  analyze.innerHTML='<svg viewBox="0 0 44 44" width="44" height="44" fill="currentColor" aria-hidden="true" focusable="false"><g transform="translate(22 22) skewX(-23)"><rect x="-19.305" y="-4.400" width="3.630" height="8.800"/><rect x="-13.475" y="-10.120" width="3.630" height="20.240"/><rect x="-7.645" y="-7.260" width="3.630" height="14.520"/><rect x="-1.815" y="-14.300" width="3.630" height="28.600"/><rect x="4.015" y="-7.260" width="3.630" height="14.520"/><rect x="9.845" y="-10.120" width="3.630" height="20.240"/><rect x="15.675" y="-4.400" width="3.630" height="8.800"/></g></svg>';
   const divider=element("span","",countGroup);divider.className="mode-divider";divider.setAttribute("aria-hidden","true");
   analyze.onclick=()=>selectMode("analyze");
   // Original block numeral artwork, independent of the shared display font.
