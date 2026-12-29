@@ -430,7 +430,7 @@ Loud Places — Jamie xx"></textarea>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.107.0/dist/umd/supabase.js"></script>
 <script src="refine-preview.js?v=20261229-1"></script>
 <script src="uncrate-preview.js?v=20261229-4"></script>
-<script src="recommendation-tracking.js?v=20261229-1"></script>
+<script src="recommendation-tracking.js?v=20261229-2"></script>
 <script>
 const clientId = window.CRATED_CONFIG.spotifyClientId;
 const redirect = window.CRATED_CONFIG.redirectUrl;
@@ -868,8 +868,10 @@ function paintTracking(){
  if(!p||!status||status.dataset.project!==p.id||!activity||!trackingLib)return;
  const events=activity.list(p.id),id=playlistId(p.link),entry=linkedSnapshot?.key===snapshotKey(p)?linkedSnapshot:null;
  const state=activity.status();
- const saved=id?trackingLib.savedCount(events,id):new Set(events.filter(e=>e.kind==="playlist_saved").map(e=>e.track_id)).size;
- status.textContent="Confirmed Crated saves (since tracking began): "+saved+(state==="offline"?" · Cloud unavailable; count may be incomplete":state==="pending"?" · Activity awaiting cloud sync":state==="local-error"?" · Activity storage unavailable":state==="syncing"?" · Syncing activity…":state==="idle"?" · Activity not yet synced":"");
+ const retained=trackingLib.retainedCount(events,id,entry?.snapshot);
+ const qualifier=state==="offline"?" · Cloud unavailable; count may be incomplete":state==="pending"?" · Activity awaiting cloud sync":state==="local-error"?" · Activity storage unavailable":state==="syncing"?" · Syncing activity…":state==="idle"?" · Activity not yet synced":"";
+ status.textContent=id?"Recommendations kept: "+(retained===null?(entry?.status==="refreshing"?"Checking…":"—"):retained)+(retained===null&&entry?.status!=="refreshing"?" · Refresh playlist to verify":"")+qualifier:"Link a Spotify playlist to check accepted recommendations."+qualifier;
+
  if(sync)sync.textContent=entry?.status==="synced"?(entry.snapshot.total+" Spotify playlist items checked"+(entry.snapshot.complete?"":" · Some items unavailable")):entry?.status==="refreshing"?"Checking linked playlist…":entry?.status==="unavailable"?"Playlist check unavailable. Membership cannot be confirmed.":"Playlist not checked yet.";
  for(const row of $("project-history").querySelectorAll("[data-recommendation-line]")){
   const membership=trackingLib.membership(row.dataset.recommendationLine,events,entry?.snapshot);
