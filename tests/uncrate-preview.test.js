@@ -18,8 +18,12 @@ const byText=(host,value)=>by(host,n=>n.textContent===value);
 const click=(host,value)=>{const n=byText(host,value);assert.ok(n,value);(n.tag==="button"?n:n.parent.tag==="button"?n.parent:n.parent.parent).fire("click");};
 const content=n=>nodes(n).map(x=>x.textContent).join(" ");
 const tick=()=>new Promise(resolve=>setImmediate(resolve));
-function setup(options={}){
- const context={window:{}};vm.runInNewContext(fs.readFileSync(path.join(root,"uncrate-preview.js"),"utf8"),context);
+function setup(options={},songExample){
+ const context={window:{}};
+ let source=fs.readFileSync(path.join(root,"uncrate-preview.js"),"utf8");
+ // Inject an illustrative result in the isolated VM only; production examples remain unchanged.
+ if(songExample)source=source.replace("  const suggested =","  EXAMPLES.song = "+JSON.stringify(songExample)+";\n  const suggested =");
+ vm.runInNewContext(source,context);
  const host=new Node("div",doc),view=context.window.CratedUncrate.mount(host,options);
  return {host,view};
 }
@@ -49,9 +53,34 @@ test("playlist demo: 6/10, ranked destinations, independent playback and approva
 test("song demo: one matched song, two possible playlists and independent destinations",()=>{
  const {host}=setup();
  click(host,"Choose a song");click(host,"Try example: Someone to Call My Lover");
- assert.match(content(host),/One song can fit more than one playlist/);
- click(host,"See their new homes →");assert.match(content(host),/2 suggested placements across 2 playlists/);
+ assert.ok(byText(host,"Found 2 potential homes for this song."));
+ assert.equal(cls(host,"uncrate-big-number").textContent,"2");
+ assert.equal(cls(host,"uncrate-total"),undefined);
+ assert.equal(cls(host,"uncrate-match-marks").children.length,2);
+ click(host,"See potential homes →");assert.match(content(host),/2 suggested placements across 2 playlists/);
  click(host,"Review recommendations →");click(host,"Approve all");assert.ok(byText(host,"Add to 2 playlists"));click(host,"Add to 2 playlists");assert.match(content(host),/No Spotify playlists were changed/);
+});
+test("single-song summary handles zero, singular and multiple potential homes",()=>{
+ for(const count of [0,1,4]){
+  const {host}=setup({}, {source:"Example song — Example artist",total:1,matched:Number(count>0),
+   groups:Array.from({length:count},(_,i)=>({name:"Playlist "+(i+1),tracks:[["Example song","Example artist"]]}))});
+  click(host,"Choose a song");click(host,"Try example: Someone to Call My Lover");
+  assert.equal(cls(host,"uncrate-big-number").textContent,String(count));
+  assert.equal(cls(host,"uncrate-total"),undefined);
+  if(count===0){
+   assert.ok(byText(host,"No potential matches were found."));
+   assert.equal(cls(host,"uncrate-match-marks"),undefined);
+   assert.ok(!byText(host,"See potential homes →"));assert.ok(!byText(host,"See potential home →"));
+   click(host,"Start over");assert.ok(byText(host,"Choose a song"));
+  }else{
+   assert.ok(byText(host,"Found "+count+" potential "+(count===1?"home":"homes")+" for this song."));
+   assert.equal(cls(host,"uncrate-match-marks").children.length,count);
+   click(host,count===1?"See potential home →":"See potential homes →");
+   assert.ok(byText(host,count+" suggested "+(count===1?"placement":"placements")+" across "+count+" "+(count===1?"playlist":"playlists")+"."));
+   click(host,"Review recommendations →");click(host,"Approve all");
+   assert.ok(byText(host,"Add to "+count+" "+(count===1?"playlist":"playlists")));
+  }
+ }
 });
 test("real source selection ranks holding playlists and keeps matching pending",async()=>{
  const calls=[];const {host}=setup({request:async p=>{calls.push(p);return {items:[{id:"a".repeat(22),name:"Acoustic"},{id:"b".repeat(22),name:"Holding Cell"}],next:null};}});

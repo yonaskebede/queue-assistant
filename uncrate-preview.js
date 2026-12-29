@@ -161,7 +161,9 @@
       kind=mode;example=EXAMPLES[mode];selection=new Set();journey(0);
     }
     function journey(step){
-      const titles=["Found a potential home.","Where your music belongs.","Make them yours.","Placements approved."];
+      const homes=example.groups.length;
+      const songSummary=homes===0?"No potential matches were found.":"Found "+homes+" potential "+(homes===1?"home":"homes")+" for this song.";
+      const titles=[kind==="song"?songSummary:"Found a potential home.","Where your music belongs.","Make them yours.","Placements approved."];
       const {panel,heading}=section(titles[step]);
       panel.classList.add("uncrate-journey");
       const meta=el("div",null,panel,"uncrate-session");el("span","Example session",meta);
@@ -174,16 +176,23 @@
       const placements=example.groups.reduce((n,g)=>n+g.tracks.length,0);
       if(step===0){
         const number=el("div",null,panel,"uncrate-match-count");
-        el("span",String(example.matched),number,"uncrate-big-number");
-        el("span"," / "+example.total,number,"uncrate-total");
+        el("span",String(kind==="song"?homes:example.matched),number,"uncrate-big-number");
+        if(kind==="playlist")el("span"," / "+example.total,number,"uncrate-total");
         panel.append(heading);
-        const marks=el("div",null,panel,"uncrate-match-marks");marks.style.setProperty("--count",String(example.total));
-        marks.setAttribute("role","img");marks.setAttribute("aria-label",example.matched+" of "+example.total+" songs with a potential match");
-        for(let i=0;i<example.total;i++)el("span",null,marks,i<example.matched?"is-matched":"");
-        note(panel,kind==="playlist"?(example.total-example.matched)+" songs didn't have a strong match and will stay where they are.":"One song can fit more than one playlist.");
-        const f=footer(panel);button("← Back",()=>sourcePicker(kind),f,true);button("See their new homes →",()=>journey(1),f);
+        if(kind==="playlist"||homes>0){
+          const count=kind==="song"?homes:example.total;
+          const matched=kind==="song"?homes:example.matched;
+          const marks=el("div",null,panel,"uncrate-match-marks");marks.style.setProperty("--count",String(count));
+          marks.setAttribute("role","img");marks.setAttribute("aria-label",kind==="song"?homes+" potential "+(homes===1?"playlist":"playlists"):matched+" of "+count+" songs with a potential match");
+          for(let i=0;i<count;i++)el("span",null,marks,i<matched?"is-matched":"");
+        }
+        if(kind==="playlist")note(panel,(example.total-example.matched)+" songs didn't have a strong match and will stay where they are.");
+        const f=footer(panel);button("← Back",()=>sourcePicker(kind),f,true);
+        if(kind==="playlist")button("See their new homes →",()=>journey(1),f);
+        else if(homes>0)button(homes===1?"See potential home →":"See potential homes →",()=>journey(1),f);
+        else button("Start over",()=>chooseMode(true),f);
       }else if(step===1){
-        note(panel,placements+" suggested placements across "+example.groups.length+" playlists.");
+        note(panel,placements+" suggested "+(placements===1?"placement":"placements")+" across "+homes+" "+(homes===1?"playlist":"playlists")+".");
         const max=Math.max(...example.groups.map(g=>g.tracks.length));
         for(const group of example.groups){
           const row=el("div",null,panel,"uncrate-dest");
