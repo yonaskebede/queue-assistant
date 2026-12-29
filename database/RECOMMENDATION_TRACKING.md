@@ -1,0 +1,31 @@
+# Recommendation tracking and linked-playlist synchronization
+
+## Scope
+- Existing discovery sessions, feedback, and generated prompts remain intact. Quick queue behavior is unchanged, including intentionally queueing a track already in a playlist.
+- Track Crated-originated matched/queued/player-opened/save/remove actions separately. A player opening is not evidence of playback. A successful playlist write is a confirmed save; retries of an activity upload are idempotent. The History count is unique track IDs saved by Crated to the current linked playlist (ever, since this feature went live), not current playlist size or actual listens. Existing sessions cannot establish past saves.
+- History checks linked playlist content on opening, returning to the tab, and explicit Refresh; checks are read-only and in memory. Pagination is bracketed by Spotify snapshot IDs. Unknown or unavailable results are not treated as absent. Legacy free-text recommendations with no recorded Spotify ID remain unknown until matched. Exact URI/relinked-ID membership is displayed; duplicate save checks also use ISRC and possible title/artist matches. No Spotify music or playlist data is sent to an AI model. Existing native AI previews and Stats placeholder are unchanged.
+- Adds to newly created linked playlists are recorded for each acknowledged chunk; removal events do not erase earlier saves or feedback. Pending activity uses account-specific local storage; cloud activity is fetched independently of existing project synchronization. A storage or network failure is surfaced in History. Existing JSON project backups do not include the separate activity ledger; do not delete pending activity storage before it syncs.
+- Spotify has no atomic read-and-add transaction; a concurrent external playlist edit after the check is still possible. No write is automatically retried after an uncertain Spotify result; check Spotify first.
+
+## Database deployment — required before production release
+1. Review `database/recommendation-events.sql` with the project owner; confirm project composite PK and authenticated role grants in the target environment.
+2. Resume the currently inactive Crated UAT Supabase project, then apply the reviewed SQL through the environment-specific Supabase migration workflow. Do not use production as a disposable test environment.
+3. Verify the table, constraints, SELECT/INSERT grants, and owner-only RLS with two different disposable UAT users, including attempted select and cross-owner insert; unauthenticated access must be denied. Confirm duplicate insert replay doesn't create duplicate events.
+4. Deploy the reviewed app branch in UAT. Run the checklist below; only promote after accepted UAT. Verify existing cloud sync and Spotify credentials are unchanged. Apply the reviewed additive migration separately in production before the owner merges the app PR.
+5. There is no backfill or alteration of existing user data. Production schema and UAT schema have not been changed by this PR.
+
+## UAT checklist
+- [ ] Existing projects and all prior sessions/feedback load; Discover animation and 2×2 actions unchanged.
+- [ ] Open linked History: refresh shows current playlist item count; a previously resolved matching track shows In Spotify playlist and a checkmark.
+- [ ] Add a recommendation through History: after confirmed Spotify success, count increases once; refresh shows item present. Repeating a save of the same recording does not insert another track or raise the count.
+- [ ] Queue a recommendation and open Spotify player: neither increases confirmed saves. Existing feedback toggles work.
+- [ ] Remove a saved track in Spotify Tracks; historical save count remains, membership becomes absent after refresh. Add/remove a matched track externally and verify membership on returning to History or Refresh.
+- [ ] Legacy text-only history has no false membership claim; match/listen/save to establish Spotify ID.
+- [ ] Check a playlist with >50 items, an episode, and an unavailable item; incomplete/read-denied snapshots never falsely say a track is absent, and a save cannot bypass the duplicate check.
+- [ ] Create a linked playlist from liked recommendations; successful additions track individually. Empty creation records no saves.
+- [ ] Simulate unavailable cloud sync: prior history and Spotify actions continue, pending activity remains local, retry synchronizes once. Reopen another device to verify confirmed activity is shared.
+- [ ] Sign out and switch accounts while a refresh is running; no stale playlist or activity is shown to another account.
+- [ ] Verify native AI preview remains labeled pending; prompts unchanged; Stats remains forthcoming.
+
+## Rollback
+Revert the app PR through a new reviewed commit. Leave the additive ledger and its RLS intact to preserve collected history; removing its table requires separate owner approval and data retention review. Spotify adds/removals are not undone by rollback.
