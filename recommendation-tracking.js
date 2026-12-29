@@ -95,5 +95,17 @@
  function savedCount(events,playlistId){
   return new Set(events.filter(e=>e.kind==="playlist_saved"&&e.playlist_id===playlistId).map(e=>e.track_id)).size;
  }
- return {createStore,fetchSnapshot,trackId,lineKey,resolvedId,membership,savedCount};
+ // A save is historical; acceptance means a Crated-saved recording is still in the currently linked playlist.
+ // Require a complete, current snapshot so errors or inaccessible items cannot look like removals.
+ function retainedCount(events,playlistId,snapshot){
+  if(!playlistId||snapshot?.playlistId!==playlistId||snapshot.complete!==true||!Array.isArray(snapshot.tracks))return null;
+  const saved=new Set(events.filter(e=>e.kind==="playlist_saved"&&e.playlist_id===playlistId).map(e=>e.track_id));
+  const retained=new Set();
+  for(const t of snapshot.tracks){
+   const id=trackId(t),original=trackId(t?.linked_from);
+   if(id&&(saved.has(id)||(original&&saved.has(original))))retained.add(original||id);
+  }
+  return retained.size;
+ }
+ return {createStore,fetchSnapshot,trackId,lineKey,resolvedId,membership,savedCount,retainedCount};
 });
