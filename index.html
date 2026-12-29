@@ -8,7 +8,8 @@
 <title>Crated. — Discover differently</title>
 <meta name="description" content="Crated is a music discovery workspace for exploring sounds, refining recommendations and building Spotify playlists.">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
-<link rel="stylesheet" href="brand-discovery-v2.css">
+<link rel="stylesheet" href="brand-discovery-v2.css?v=20261229-1">
+<link rel="stylesheet" href="refine-preview.css?v=20261229-1">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
@@ -160,6 +161,13 @@ body:has(#home:not([hidden])) .brand-bar{margin:0 0 10px}
 .discovery-deck .deck-generate:disabled,.discovery-deck .count-circle:disabled{opacity:1}
 .discovery-deck .deck-generate .brand-dig-icon{width:211.2px;max-width:100%;height:auto;margin:0;color:inherit}
 .discovery-deck .deck-status{font-size:12px;color:#bdbdbd;min-height:18px;margin:0;line-height:1.4}
+.discovery-deck .refine-project-link{display:inline-flex;align-items:center;justify-content:center;gap:7px;width:auto;min-height:44px;margin:7px auto 0;padding:0 10px;background:transparent;color:#dedede;font:700 16px Rubik,system-ui,sans-serif;border-radius:6px}
+.discovery-deck .refine-project-link:disabled{opacity:.4}
+#refine-page{max-width:440px;margin:0 auto}
+#refine-page h2{display:flex;gap:8px;align-items:center;font-size:26px;margin:0 0 18px}
+#refine-page .refine-pending{color:#aaa;font-size:13px;line-height:1.45;text-align:center;margin:16px 0 10px}
+#refine-page .refine-pending strong{color:#dedede}
+#refine-page #refine-back{margin:10px 0 12px}
 .project-discovery-actions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin:0 0 12px}
 .project-discovery-actions button{display:flex;align-items:center;justify-content:center;gap:7px;min-width:0;width:100%;margin:0;min-height:50px;padding:9px 7px;font-size:clamp(12px,3.2vw,14px);line-height:1.25;text-align:center;background:#303030;color:#dedede;border-radius:28px;overflow-wrap:anywhere}
 .project-discovery-actions button svg{width:16px;height:16px;flex:none}
@@ -313,7 +321,7 @@ body:has(#signed-in-app:not([hidden]) #home:not([hidden])){max-width:960px;paddi
    <a class="showcase-card" href="discover.html"><span class="feature-icon discover"><svg viewBox="65 22 160 186" aria-hidden="true" focusable="false" fill="currentColor" xmlns="http://www.w3.org/2000/svg"><defs><mask id="discover-gap" maskUnits="userSpaceOnUse" x="0" y="0" width="280" height="280"><rect width="280" height="280" fill="white"/><circle cx="145" cy="100" r="79" fill="black"/></mask></defs><path d="M104 136 h42 l-27.1663872 64 h-42 Z" mask="url(#discover-gap)"/><circle cx="145" cy="100" r="57" stroke="currentColor" stroke-width="26" fill="none"/></svg></span><span><h3>Discover</h3><p>Discover new music based on a mood, genre or playlist you already love.</p></span><span class="feature-arrow" aria-hidden="true">›</span></a>
    <a class="showcase-card" href="crates.html"><span class="feature-icon crates"><svg viewBox="24 72 232 163" aria-hidden="true" focusable="false" fill="currentColor" xmlns="http://www.w3.org/2000/svg"><defs><mask id="crates-cutouts" maskUnits="userSpaceOnUse" x="0" y="0" width="280" height="260"><rect x="35" y="116" width="210" height="108" rx="18" fill="white"/><g transform="translate(20 0)"><path d="M159.6435 129 h34 l-34.807 82 h-34 Z" transform="translate(-2 -36)" fill="white" stroke="white" stroke-width="26" stroke-linejoin="miter"/><path d="M94.6435 129 h34 l-34.807 82 h-34 Z" fill="black"/><path d="M159.6435 129 h34 l-34.807 82 h-34 Z" transform="translate(-2 -36)" fill="black"/></g></mask></defs><rect width="280" height="260" mask="url(#crates-cutouts)"/></svg></span><span><h3>Create crates</h3><p>Create dedicated spaces for your musical interests that evolve with your tastes.</p></span><span class="feature-arrow" aria-hidden="true">›</span></a>
    <a class="showcase-card" href="listen.html"><span class="feature-icon listen"><svg viewBox="0 35 238 165" aria-hidden="true" focusable="false" fill="currentColor" xmlns="http://www.w3.org/2000/svg"><path d="M52.5 110 L80.090862 45 H225.090862 L197.5 110 H172.5 L189.478992 70 H94.478992 L77.5 110 Z"/><path d="M37.5 120 h55 l-29.713236 70 h-55 Z M157.5 120 h55 l-29.713236 70 h-55 Z"/></svg></span><span><h3>Listen</h3><p>Listen to your discoveries without leaving your workspace.</p></span><span class="feature-arrow" aria-hidden="true">›</span></a>
-   <a class="showcase-card" href="evolve.html"><span class="feature-icon evolve"><svg viewBox="-8 70 188 120" aria-hidden="true" focusable="false" fill="currentColor" xmlns="http://www.w3.org/2000/svg"><path d="M25.468488 120 h34 l-25.468488 60 h-34 Z"/><path d="M80.957984 100 h34 l-33.957983999999996 80 h-34 Z"/><path d="M136.44747999999998 80 h34 l-42.44748 100 h-34 Z"/></svg></span><span><h3>Evolve</h3><p>Refine your collection as your musical tastes evolve.</p></span><span class="feature-arrow" aria-hidden="true">›</span></a>
+   <a class="showcase-card" href="evolve.html"><span class="feature-icon evolve"><svg viewBox="-8 70 188 120" aria-hidden="true" focusable="false" fill="currentColor" xmlns="http://www.w3.org/2000/svg"><path d="M25.468488 120 h34 l-25.468488 60 h-34 Z"/><path d="M80.957984 100 h34 l-33.957983999999996 80 h-34 Z"/><path d="M136.44747999999998 80 h34 l-42.44748 100 h-34 Z"/></svg></span><span><h3>Evolve</h3><p>Steer your next discoveries and shape your recommendations with likes and dislikes.</p></span><span class="feature-arrow" aria-hidden="true">›</span></a>
   </div>
  </div>
  <p class="showcase-footer">An independent music discovery project. Not affiliated with Spotify.</p>
@@ -346,6 +354,12 @@ body:has(#signed-in-app:not([hidden]) #home:not([hidden])){max-width:960px;paddi
 <p style="text-align:center;font-size:12px;color:#888;margin:16px 0 0">Crated. · Build 34.0</p>
 </section>
 <section id="playlist-tracks" hidden><div id="tracks-heading"></div><p id="tracks-status" role="status"></p><input id="tracks-search" type="search" placeholder="Search loaded songs" aria-label="Search playlist tracks"><div id="tracks-list"></div><button id="tracks-more" class="secondary" hidden>Load more tracks</button><button id="tracks-refresh" class="secondary">Refresh tracks</button><button id="tracks-back" class="secondary">← Back to project</button></section>
+<section id="refine-page" aria-labelledby="refine-heading" hidden>
+<h2 id="refine-heading"><svg class="crated-refine-symbol" viewBox="-8 0 116 100" aria-hidden="true" focusable="false"><path d="M42 6L60 25H49V51H66V40L86 58L66 76V65H49V88H35V65H7V51H35V25H24Z" fill="currentColor" transform="translate(50 47) skewX(-23) translate(-50 -47)"/></svg>Refine</h2>
+<div id="refine-graph"></div>
+<p id="refine-status" class="refine-pending"><strong>Pending native AI.</strong> These are example axes, not an analysis of your crate. Adjustments do not change your recommendation prompt.</p>
+<button id="refine-back" type="button" class="secondary">← Back to project</button>
+</section>
 <section id="playlist-browser" hidden><button id="playlist-back" class="secondary">← All projects</button><h2>Your Spotify playlists</h2><p id="playlist-status" role="status"></p><input id="playlist-search" type="search" placeholder="Search your playlists" aria-label="Search your playlists"><div id="spotify-playlist-list"></div><button id="playlist-more" class="secondary" hidden>Load more playlists</button><button id="playlist-refresh" class="secondary">Refresh playlists</button><button id="playlist-reconnect" class="secondary" hidden>Reconnect Spotify to grant playlist access</button><button id="playlist-manual" class="secondary">Enter playlist link manually</button></section>
 <section id="backup-page" hidden>
   <button id="backup-back" class="secondary">← All projects</button>
@@ -394,6 +408,7 @@ Loud Places — Jamie xx"></textarea>
 
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.107.0/dist/umd/supabase.js"></script>
+<script src="refine-preview.js?v=20261229-1"></script>
 <script>
 const clientId = window.CRATED_CONFIG.spotifyClientId;
 const redirect = window.CRATED_CONFIG.redirectUrl;
@@ -964,7 +979,7 @@ if(typeof ResizeObserver==="function"){
 let routeRestoring=false, pendingRoute=null, routeOwner=null, visibleRoute="";
 function readRoute(){
  const q=new URLSearchParams(location.search),id=q.get("project");
- return id?{page:q.get("view")==="tracks"?"tracks":"project",id}:{page:["queue","playlists","backup","crates"].includes(q.get("view"))?q.get("view"):"home"};
+ return id?{page:["tracks","refine"].includes(q.get("view"))?q.get("view"):"project",id}:{page:["queue","playlists","backup","crates"].includes(q.get("view"))?q.get("view"):"home"};
 }
 function routeUrl(route){
  const u=new URL(location.href);u.searchParams.delete("project");u.searchParams.delete("view");
@@ -983,24 +998,34 @@ function restoreRoute(route,final=false){
  const p=route.id&&projects.find(x=>x.id===route.id);
  if(route.id&&!p&&!final){pendingRoute=route;return;}
  pendingRoute=null;routeRestoring=true;
+ // Moving between a crate and its own Refine preview is not a project switch.
+ // Preserve pasted songs and the selected recommendation count in either direction.
+ if(p&&activeProject===p.id&&((route.page==="refine"&&!$("workspace").hidden)||(route.page==="project"&&!$("refine-page").hidden))){
+  try{
+   if(route.page==="refine")openRefinePage(p,currentDiscoveryMode());
+   else openProject(p.id,refineView?.mode??10);
+  }finally{routeRestoring=false;}
+  writeRoute(route,true);window.scrollTo(0,0);return;
+ }
  try{
   resetBatch();showHome();
-  if(p){openProject(p.id);if(route.page==="tracks"&&playlistId(p.link))openPlaylistTracks(p);}
+  if(p){openProject(p.id);if(route.page==="tracks"&&playlistId(p.link))openPlaylistTracks(p);else if(route.page==="refine")openRefinePage(p);}
   else if(route.page==="crates")showHome(true);
   else if(route.page==="queue")openProject(null);
   else if(route.page==="playlists")browseSpotifyPlaylists();
   else if(route.page==="backup")$("backup-open").click();
   else if(route.id)notice("Project unavailable in this account.");
  }finally{routeRestoring=false;}
- const actual=p?{page:route.page==="tracks"&&playlistId(p.link)?"tracks":"project",id:p.id}:route.id?{page:"home"}:route;
+ const actual=p?{page:route.page==="tracks"&&playlistId(p.link)?"tracks":route.page==="refine"?"refine":"project",id:p.id}:route.id?{page:"home"}:route;
  writeRoute(actual,true);window.scrollTo(0,0);
 }
 window.addEventListener("popstate",()=>{
  if(!accountId)return;
- if(batchActive||(!$("project-form").hidden&&!confirm("Leave this project form without saving?"))||(!$("workspace").hidden&&!$("songs").hidden&&$("songs").value.trim()&&!confirm("Leave and clear pasted songs?"))){
+ const target=readRoute(),sameRefine=target.page==="refine"&&target.id===activeProject;
+ if(batchActive||(!$("project-form").hidden&&!confirm("Leave this project form without saving?"))||(!sameRefine&&!$("workspace").hidden&&!$("songs").hidden&&$("songs").value.trim()&&!confirm("Leave and clear pasted songs?"))){
   if(visibleRoute)history.pushState({},"",visibleRoute);return;
  }
- restoreRoute(readRoute(),cloudReady);
+ restoreRoute(target,cloudReady);
 });
 function crateRecent(){
  try{return JSON.parse(localStorage.getItem("crated.recent."+accountId)||"[]").filter(x=>typeof x==="string");}catch{return [];}
@@ -1013,6 +1038,7 @@ function showHome(all=false) {
   closeListening();
   if (batchActive) return;
   closePlaylistTracks();
+  closeRefinePage();
   activeProject = null;
   if(!all&&($("home").hidden||$("home").classList.contains("all-crates")))homeCrateLimit=HOME_CRATE_PAGE_SIZE;
   writeRoute({page:all?"crates":"home"});
@@ -1129,7 +1155,7 @@ function mergeProjects(current,incoming) {
   }
   return [...merged.values()];
 }
-$("backup-open").onclick=()=>{ if(batchActive)return;writeRoute({page:"backup"}); $("home").hidden=true; $("backup-page").hidden=false; notice(""); };
+$("backup-open").onclick=()=>{ if(batchActive)return;closeRefinePage();writeRoute({page:"backup"}); $("home").hidden=true; $("backup-page").hidden=false; notice(""); };
 $("backup-back").onclick=()=>{ notice(""); showHome(); };
 $("export-projects").onclick=()=>{
   if (!storageOK) { notice("Project storage unavailable."); return; }
@@ -1155,6 +1181,7 @@ $("backup-file").onchange=async()=>{
 };
 function openForm(kind, edit = false) {
   if (!storageOK) { notice("Project storage unavailable."); return; }
+  closeRefinePage();
   $("playlist-browser").hidden=true;
   formKind = kind; editing = edit;
   const p = edit ? projects.find(x=>x.id===activeProject) : null;
@@ -1354,7 +1381,7 @@ function openPlaylistAnalysisPreview(p,trigger){
   dialog.addEventListener("close",()=>{dialog.remove();if(trigger.isConnected)trigger.focus();},{once:true});
   dialog.showModal();cancel.focus();
 }
-function renderProject() {
+function renderProject(initialMode=10) {
   const context = $("project-context"), history = $("project-history");
   const expanded=new Set([...history.querySelectorAll("details[open]")].map(d=>d.dataset.session||d.id));
   const directionWasOpen=!!context.querySelector(".direction-preview.expanded");
@@ -1398,7 +1425,7 @@ function renderProject() {
     btn.onclick=()=>selectMode(n);
   }
   const generate=element("button","",surface);generate.type="button";generate.className="deck-generate";generate.setAttribute("aria-label","Discover "+selectedMode+" songs");
-  generate.insertAdjacentHTML("beforeend","<svg class=\"brand-dig-icon brand-loader\" width=\"190\" height=\"130\" viewBox=\"20 20 300 205\" aria-hidden=\"true\" focusable=\"false\" xmlns=\"http://www.w3.org/2000/svg\"><defs><mask id=\"app-discovery-loader-logo\" maskUnits=\"userSpaceOnUse\" x=\"0\" y=\"0\" width=\"340\" height=\"235\"><g fill=\"white\"><rect x=\"30\" y=\"65\" width=\"280\" height=\"150\" rx=\"25\"/><path d=\"M125.692 30 h26 L83.776 190 H57.776 Z\"/><path d=\"M203.692 30 h26 L151.164 215 H125.164 Z\"/><path d=\"M281.692 30 h26 L229.164 215 H203.164 Z\"/></g><g fill=\"black\"><path d=\"M126.224 90 h52 l-42.447 100 h-52 Z\"/><path d=\"M204.224 90 h52 l-42.447 100 h-52 Z\"/></g></mask><clipPath id=\"app-discovery-loader-reveal\" clipPathUnits=\"userSpaceOnUse\"><rect class=\"loader-fill-boundary\" x=\"0\" y=\"0\" width=\"340\" height=\"235\"/></clipPath><mask id=\"app-discovery-loader-unfilled\" maskUnits=\"userSpaceOnUse\" x=\"0\" y=\"0\" width=\"340\" height=\"235\"><rect width=\"340\" height=\"235\" fill=\"white\"/><rect class=\"loader-fill-boundary\" width=\"340\" height=\"235\" fill=\"black\"/></mask></defs><g mask=\"url(#app-discovery-loader-unfilled)\" fill=\"currentColor\"><path class=\"loader-pause-left\" d=\"M126.224 90 h52 l-42.447 100 h-52 Z\"/><path class=\"loader-pause-right\" d=\"M204.224 90 h52 l-42.447 100 h-52 Z\"/></g><g clip-path=\"url(#app-discovery-loader-reveal)\"><rect width=\"340\" height=\"235\" fill=\"currentColor\" mask=\"url(#app-discovery-loader-logo)\"/></g></svg>");
+  generate.insertAdjacentHTML("beforeend","<svg class=\"brand-dig-icon brand-loader\" width=\"190\" height=\"130\" viewBox=\"20 20 300 205\" aria-hidden=\"true\" focusable=\"false\" xmlns=\"http://www.w3.org/2000/svg\"><defs><mask id=\"app-discovery-loader-logo\" maskUnits=\"userSpaceOnUse\" x=\"0\" y=\"0\" width=\"340\" height=\"235\"><g fill=\"white\"><rect x=\"30\" y=\"65\" width=\"280\" height=\"150\" rx=\"25\"/><path d=\"M125.692 30 h26 L83.776 190 H57.776 Z\"/><path d=\"M203.692 30 h26 L151.164 215 H125.164 Z\"/><path d=\"M281.692 30 h26 L229.164 215 H203.164 Z\"/></g><g fill=\"black\"><path d=\"M126.224 90 h52 l-42.447 100 h-52 Z\"/><path d=\"M204.224 90 h52 l-42.447 100 h-52 Z\"/></g></mask><clipPath id=\"app-discovery-loader-reveal\" clipPathUnits=\"userSpaceOnUse\"><rect class=\"loader-fill-boundary\" x=\"0\" y=\"0\" width=\"340\" height=\"235\"/></clipPath><mask id=\"app-discovery-loader-unfilled\" maskUnits=\"userSpaceOnUse\" x=\"0\" y=\"0\" width=\"340\" height=\"235\"><rect width=\"340\" height=\"235\" fill=\"white\"/><rect class=\"loader-fill-boundary\" width=\"340\" height=\"235\" fill=\"black\"/></mask><mask id=\"app-discovery-loader-wrap-ring\" maskUnits=\"userSpaceOnUse\" x=\"0\" y=\"0\" width=\"340\" height=\"235\"><rect x=\"30\" y=\"65\" width=\"280\" height=\"150\" rx=\"25\" fill=\"white\"/><rect x=\"55\" y=\"90\" width=\"230\" height=\"100\" rx=\"12.5\" fill=\"black\"/><path class=\"loader-wrap-seam\" d=\"M190.958 60 H192 V95 H176.102 Z\" fill=\"black\"/></mask></defs><g mask=\"url(#app-discovery-loader-unfilled)\" fill=\"currentColor\"><path class=\"loader-pause-left\" d=\"M126.224 90 h52 l-42.447 100 h-52 Z\"/><path class=\"loader-pause-right\" d=\"M204.224 90 h52 l-42.447 100 h-52 Z\"/><g class=\"loader-wrap\" mask=\"url(#app-discovery-loader-wrap-ring)\"><path class=\"loader-wrap-track\" d=\"M188.836 77.5 H55 A12.5 12.5 0 0 0 42.5 90 V190 A12.5 12.5 0 0 0 55 202.5 H285 A12.5 12.5 0 0 0 297.5 190 V90 A12.5 12.5 0 0 0 285 77.5 H188.836\" pathLength=\"100\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"64\" stroke-linecap=\"butt\" stroke-linejoin=\"round\"/></g></g><g clip-path=\"url(#app-discovery-loader-reveal)\"><rect width=\"340\" height=\"235\" fill=\"currentColor\" mask=\"url(#app-discovery-loader-logo)\"/></g></svg>");
   const deckLabel=element("span","Discover",generate);deckLabel.className="deck-label";
   const deckStatus=element("p","Generate 10 song recommendations via ChatGPT.",deck);deckStatus.className="deck-status";deckStatus.setAttribute("role","status");deckStatus.setAttribute("aria-live","polite");
   const promptPreview=document.createElement("details"); 
@@ -1414,13 +1441,18 @@ function renderProject() {
     generate.setAttribute("aria-label",mode==="analyze"?"Analyze playlist":"Discover "+mode+" songs");
     deckStatus.textContent=modeDescription();promptPreview.hidden=mode==="analyze";refreshPrompt();
   };
-  selectMode(10);
+  selectMode(initialMode==="analyze"&&linkedPlaylist?"analyze":[5,10,20].includes(initialMode)?initialMode:10);
+  const refine=element("button","",deck);refine.type="button";refine.className="refine-project-link";
+  refine.setAttribute("aria-label","Refine recommendations (native AI preview)");
+  refine.innerHTML='<svg class="crated-refine-symbol" viewBox="-8 0 116 100" aria-hidden="true" focusable="false"><path d="M42 6L60 25H49V51H66V40L86 58L66 76V65H49V88H35V65H7V51H35V25H24Z" fill="currentColor" transform="translate(50 47) skewX(-23) translate(-50 -47)"/></svg>';
+  element("span","Refine",refine);
+  refine.onclick=()=>{if(!generate.disabled&&!batchActive)openRefinePage(p,selectedMode);};
   // Fixed-duration branded preview until the native AI integration is available.
   const DISCOVERY_PREVIEW_MS=2400;
   generate.onclick=async()=>{
     if(generate.disabled||batchActive)return;
     const isAnalysis=selectedMode==="analyze";
-    refreshPrompt();generate.disabled=true;modeButtons.forEach(b=>b.disabled=true);
+    refreshPrompt();generate.disabled=true;refine.disabled=true;modeButtons.forEach(b=>b.disabled=true);
     deck.classList.add("is-digging");surface.setAttribute("aria-busy","true");deckStatus.textContent=isAnalysis?"Preparing analysis preview...":"Digging through crates...";
     const owner=accountId;
     const animation=new Promise(resolve=>setTimeout(()=>{
@@ -1428,7 +1460,7 @@ function renderProject() {
     },DISCOVERY_PREVIEW_MS));
     if(isAnalysis){
       // No analysis or project mutation takes place until native AI is integrated.
-      await animation;generate.disabled=false;countButtons.forEach(b=>b.disabled=false);analyze.disabled=!linkedPlaylist;
+      await animation;generate.disabled=false;refine.disabled=false;countButtons.forEach(b=>b.disabled=false);analyze.disabled=!linkedPlaylist;
       if(deck.isConnected&&accountId===owner&&activeProject===p.id&&!$("workspace").hidden&&!batchActive)openPlaylistAnalysisPreview(p,generate);
       return;
     }
@@ -1438,7 +1470,7 @@ function renderProject() {
     catch{/* Preserve manual-copy fallback after the preview. */}
     finally{
       await animation;
-      generate.disabled=false;countButtons.forEach(b=>b.disabled=false);analyze.disabled=!linkedPlaylist;
+      generate.disabled=false;refine.disabled=false;countButtons.forEach(b=>b.disabled=false);analyze.disabled=!linkedPlaylist;
       if(deck.isConnected&&accountId===owner&&activeProject===p.id){
         if(copied)notice("Discovery prompt copied. Paste it into ChatGPT for new recommendations.",true);
         else{promptPreview.open=true;promptText.focus();promptText.select();notice("Select and copy the generated prompt manually.");}
@@ -1536,14 +1568,42 @@ function renderProject() {
     }
   }
 }
-function openProject(id) {
+let refineView=null;
+function currentDiscoveryMode(){
+ const selected=$("project-context").querySelector('.recommendation-count button[aria-pressed="true"]');
+ return selected?.classList.contains("analyze-mode")?"analyze":Number(selected?.dataset.count)||10;
+}
+function closeRefinePage(){
+ refineView=null;
+ $("refine-page").hidden=true;
+ $("refine-graph").replaceChildren();
+}
+function openRefinePage(p,mode=10){
+ if(batchActive||!accountId||!p||activeProject!==p.id||!projects.some(project=>project.id===p.id))return;
+ closeListening();closePlaylistTracks();closeRefinePage();
+ refineView={id:p.id,mode,owner:accountId};
+ $("workspace").hidden=true;$("home").hidden=true;$("project-form").hidden=true;$("playlist-browser").hidden=true;$("backup-page").hidden=true;
+ $("refine-page").hidden=false;
+ writeRoute({page:"refine",id:p.id});
+ const graph=$("refine-graph");
+ if(window.CratedRefineGraph)window.CratedRefineGraph.mount(graph,{title:"Global 70s"});
+ else element("p","The Refine preview is unavailable. Reload to retry.",graph);
+ window.scrollTo(0,0);
+}
+$("refine-back").onclick=()=>{
+ if(batchActive)return;
+ const previous=refineView;
+ if(previous&&previous.owner===accountId&&projects.some(p=>p.id===previous.id))openProject(previous.id,previous.mode);
+ else showHome();
+};
+function openProject(id,initialMode=10) {
   if (batchActive) return;
   closeListening();
-  closePlaylistTracks();
+  closePlaylistTracks();closeRefinePage();
   if(activeProject!==id)$("project-history").replaceChildren();
   $("playlist-browser").hidden=true;$("backup-page").hidden=true;
   rememberCrate(id); activeProject = id; writeRoute(id?{page:"project",id}:{page:"queue"}); $("home").hidden = true; $("project-form").hidden = true; $("workspace").hidden = false;
-  renderProject();
+  renderProject(initialMode);
   resizeSongs();
 }
 function recordSession(id, rows) {
@@ -1693,7 +1753,7 @@ async function loadPlaylistTracks(reset=false){
 }
 function openPlaylistTracks(p){
  if(batchActive||!playlistId(p.link))return;
- closePlaylistTracks();trackView={id:playlistId(p.link),name:p.name,project:p.id,rows:[],offset:0,total:null,more:false,busy:false};
+ closeRefinePage();closePlaylistTracks();trackView={id:playlistId(p.link),name:p.name,project:p.id,rows:[],offset:0,total:null,more:false,busy:false};
  writeRoute({page:"tracks",id:p.id});
  $("workspace").hidden=true;$("playlist-tracks").hidden=false;$("tracks-more").hidden=true;$("tracks-refresh").disabled=false;
  renderTracksHeading(p.name,trackView.id);
@@ -1814,6 +1874,7 @@ async function loadSpotifyPlaylists(reset=false){
 }
 function browseSpotifyPlaylists(fromForm=false){
  if(batchActive)return;
+ closeRefinePage();
  if(!fromForm)writeRoute({page:"playlists"});
  playlistReturnForm=fromForm;
  playlistDraft=fromForm?{kind:formKind,editing,name:$("project-name").value,direction:$("project-direction").value,link:$("project-link").value}:null;
@@ -1874,7 +1935,7 @@ async function initializeCloud(){
  cloud=window.supabase.createClient(window.CRATED_CONFIG.supabaseUrl,window.CRATED_CONFIG.supabaseKey,{auth:{flowType:"pkce",detectSessionInUrl:false,storageKey:"queue-assistant.cloud-auth.v1"}});
  function showSession(session){
  $("welcome").hidden=!!session;$("signed-in-app").hidden=!session;$("profile-toggle").hidden=!session;$("account-panel").hidden=true;$("profile-toggle").setAttribute("aria-expanded","false");$("connection-alert").hidden=true;$("welcome-login").disabled=false;
- if(accountId!==(session?.user.id||null)){closePlaylistTracks();playlistGeneration++;playlistRows=[];playlistCacheOwner=null;playlistMore=true;playlistBusy=false;$("playlist-browser").hidden=true;$("spotify-playlist-list").replaceChildren();playlistDraft=null;}
+ if(accountId!==(session?.user.id||null)){closeRefinePage();closePlaylistTracks();playlistGeneration++;playlistRows=[];playlistCacheOwner=null;playlistMore=true;playlistBusy=false;$("playlist-browser").hidden=true;$("spotify-playlist-list").replaceChildren();playlistDraft=null;}
  const nextOwner=session?.user.id||null;
  const requested=readRoute(),previousOwner=routeOwner;
  accountId=nextOwner;
