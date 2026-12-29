@@ -52,7 +52,7 @@
 .uncrate-panel .uncrate-check input{width:20px;height:20px;accent-color:var(--crated-accent,#1db954);margin:0}
 .uncrate-panel .uncrate-playback-status{padding:9px 11px;background:#252525;border-radius:6px;font-size:13px}
 .uncrate-panel .uncrate-footer{display:flex;gap:8px;margin:14px 0 4px;align-items:stretch}
-.uncrate-panel .uncrate-footer button{flex:1;min-width:0;margin:0}
-.uncrate-panel .uncrate-footer .uncrate-secondary{flex:0 0 auto}
+.uncrate-panel .uncrate-footer button{flex:1 1 0;min-width:0;width:auto;margin:0;line-height:1.25;white-space:normal;overflow-wrap:break-word}
+.uncrate-panel .uncrate-footer .uncrate-secondary{flex:0 0 auto;width:auto;white-space:nowrap}
 .uncrate-panel .uncrate-note:last-child{font-size:12px;color:#aaa}
 @media(prefers-reduced-motion:reduce){.uncrate-panel.uncrate-journey{animation:none}}

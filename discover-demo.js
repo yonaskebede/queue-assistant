@@ -9,7 +9,7 @@
   const discover = get("discover-run-button");
   const results = get("discover-results-heading");
   const list = root.querySelector(".discover-tracks");
-  const PREVIEW_MS = 2400;
+  const PREVIEW_MS = 2346;
   const exampleDirection = "R&B and neo-soul centered on self-expression, friendship, personal growth and optimism. Exclude songs primarily about romantic relationships, heartbreak or desire.";
   let stage = "analyze", timer = null;
   function show(next) {
