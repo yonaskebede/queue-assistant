@@ -9,10 +9,10 @@
 
 ## Database deployment — required before production release
 1. Review `database/recommendation-events.sql` with the project owner; confirm project composite PK and authenticated role grants in the target environment.
-2. Resume the currently inactive Crated UAT Supabase project, then apply the reviewed SQL through the environment-specific Supabase migration workflow. Do not use production as a disposable test environment.
+2. Resume the Crated UAT Supabase project, then apply the reviewed SQL through the environment-specific Supabase migration workflow. **Completed in UAT on Dec 29, 2026** (migration `20261229225157_recommendation_events`). Do not use production as a disposable test environment.
 3. Verify the table, constraints, SELECT/INSERT grants, and owner-only RLS with two different disposable UAT users, including attempted select and cross-owner insert; unauthenticated access must be denied. Confirm duplicate insert replay doesn't create duplicate events.
 4. Deploy the reviewed app branch in UAT. Run the checklist below; only promote after accepted UAT. Verify existing cloud sync and Spotify credentials are unchanged. Apply the reviewed additive migration separately in production before the owner merges the app PR.
-5. There is no backfill or alteration of existing user data. Production schema and UAT schema have not been changed by this PR.
+5. There is no backfill or alteration of existing user data. The reviewed additive schema is now installed in UAT only; production schema is unchanged.
 
 ## UAT checklist
 - [ ] Existing projects and all prior sessions/feedback load; Discover animation and 2×2 actions unchanged.
@@ -29,3 +29,10 @@
 
 ## Rollback
 Revert the app PR through a new reviewed commit. Leave the additive ledger and its RLS intact to preserve collected history; removing its table requires separate owner approval and data retention review. Spotify adds/removals are not undone by rollback.
+
+## UAT database verification — Dec 29, 2026
+- UAT project status ACTIVE_HEALTHY; existing composite project key verified before migration.
+- Confirmed migration `20261229225157_recommendation_events` recorded; SELECT and INSERT granted to authenticated, UPDATE/DELETE denied, anonymous SELECT/INSERT denied, RLS enabled.
+- Transactional tests with two temporary UAT accounts passed: owner read/write, cross-owner read/insert denial, foreign-key ownership isolation, idempotent duplicate replay, required playlist ID, append-only grants, and anonymous read/write denial. Fixtures rolled back.
+- Advisors: no table security findings. Existing leaked-password-protection warning and unused-index notices (including the new, not-yet-used index) are nonblocking for this release; no auth setting changes made.
+- Existing local checks: 25/25 pass. Pending: UAT app deployment and signed-in Spotify acceptance checks; GitLab connector not currently installed. Production has not been migrated.
