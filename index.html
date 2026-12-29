@@ -159,22 +159,32 @@ body:has(#home:not([hidden])) .brand-bar{margin:0 0 10px}
 .discovery-deck .recommendation-count .count-circle[aria-pressed="true"] .brand-count-glyph{height:26px}
 @media(prefers-reduced-motion:reduce){.discovery-deck .recommendation-count .analyze-mode svg,.discovery-deck .recommendation-count .brand-count-glyph{transition:none}}
 .discovery-deck .recommendation-count button:focus-visible,.discovery-deck .deck-generate:focus-visible,.project-discovery-actions button:focus-visible{outline:2px solid #1db954;outline-offset:3px}
-.discovery-deck .deck-generate{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:auto;min-width:120px;min-height:44px;padding:0 12px 4px;margin:0;background:transparent;color:#dedede;border:0;border-radius:12px;font-weight:700;font-size:18px}
+.discovery-deck .deck-generate{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:auto;min-width:120px;min-height:44px;padding:0 12px 4px;margin:0;background:transparent;color:#dedede;border:0;border-radius:12px;font-weight:800;font-size:20px}
 .discovery-deck .deck-generate:not(:disabled):hover{color:#fff}
 .discovery-deck .deck-generate:disabled,.discovery-deck .count-circle:disabled{opacity:1}
 .discovery-deck .deck-generate .brand-dig-icon{width:211.2px;max-width:100%;height:auto;margin:0;color:inherit}
 .discovery-deck .deck-status{font-size:12px;color:#bdbdbd;min-height:18px;margin:0;line-height:1.4}
-.discovery-deck .refine-project-link{display:inline-flex;align-items:center;justify-content:center;gap:7px;width:auto;min-height:44px;margin:7px auto 0;padding:0 10px;background:transparent;color:#dedede;font:700 16px Rubik,system-ui,sans-serif;border-radius:6px}
-.discovery-deck .refine-project-link:disabled{opacity:.4}
 #refine-page{max-width:440px;margin:0 auto}
 #refine-page h2{display:flex;gap:8px;align-items:center;font-size:26px;margin:0 0 18px}
 #refine-page .refine-pending{color:#aaa;font-size:13px;line-height:1.45;text-align:center;margin:16px 0 10px}
 #refine-page .refine-pending strong{color:#dedede}
 #refine-page #refine-back{margin:10px 0 12px}
-.project-discovery-actions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin:0 0 12px}
-.project-discovery-actions button{display:flex;align-items:center;justify-content:center;gap:7px;min-width:0;width:100%;margin:0;min-height:50px;padding:9px 7px;font-size:clamp(12px,3.2vw,14px);line-height:1.25;text-align:center;background:#303030;color:#dedede;border-radius:28px;overflow-wrap:anywhere}
-.project-discovery-actions button svg{width:16px;height:16px;flex:none}
-.project-discovery-actions button[aria-expanded="true"]{background:#383838;box-shadow:inset 0 0 0 1px #777}
+.project-discovery-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:0 0 12px}
+.project-discovery-actions button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-width:0;width:100%;margin:0;min-height:86px;padding:10px 6px;font:700 16px/1.2 Rubik,system-ui,sans-serif;text-align:center;background:#303030;color:#dedede;border:0;border-radius:12px;overflow-wrap:anywhere}
+.project-discovery-actions button:not(:disabled):hover,.project-discovery-actions button[aria-expanded="true"]{background:#383838}
+.project-discovery-actions button[aria-expanded="true"]{box-shadow:inset 0 0 0 1px #777}
+.project-discovery-actions button:disabled{opacity:.4}
+.project-discovery-actions .project-action-icon{width:58px;height:38px;display:grid;place-items:center;color:var(--crated-accent,#1db954);flex:none}
+.project-discovery-actions .project-action-icon>svg{width:52px;height:38px;display:block}
+.project-discovery-actions .project-stats-icon{position:relative;display:flex;align-items:flex-end;gap:4px;width:37px;height:32px;padding-bottom:6px;transform:skewX(-23deg)}
+.project-discovery-actions .project-stats-icon b{width:8px;height:11px;background:currentColor;display:block}
+.project-discovery-actions .project-stats-icon b:nth-child(2){height:24px}
+.project-discovery-actions .project-stats-icon b:nth-child(3){height:18px}
+.project-discovery-actions .project-stats-icon em{position:absolute;bottom:0;left:-2px;right:3px;height:3px;background:currentColor}
+.project-discovery-actions .project-history-icon{position:relative;width:33px;height:33px;transform:skewX(-16deg)}
+.project-discovery-actions .project-history-icon b{position:absolute;inset:1px;border:5px solid currentColor;border-left-color:transparent;border-radius:50%;transform:rotate(-10deg)}
+.project-discovery-actions .project-history-icon em{position:absolute;width:15px;height:15px;background:currentColor;clip-path:polygon(0 0,30% 0,30% 45%,100% 45%,100% 100%,0 100%);left:-2px;top:1px}
+.project-discovery-actions .project-history-icon i{position:absolute;left:14px;top:8px;width:10px;height:11px;border-left:4px solid currentColor;border-bottom:4px solid currentColor}
 #project-history #unique-history{margin:0 0 12px;padding:0 0 12px}
 #project-history #unique-history:not([open]){display:none}
 .playlist-analysis-dialog{width:min(94vw,460px);max-height:90dvh;overflow:auto;background:#242424;color:#dedede;border:1px solid #555;border-radius:18px;padding:18px}
@@ -190,7 +200,7 @@ body:has(#home:not([hidden])) .brand-bar{margin:0 0 10px}
 .playlist-analysis-dialog .analysis-actions{display:grid;grid-template-columns:1fr 1fr 1.2fr;gap:7px;margin-top:16px}
 .playlist-analysis-dialog .analysis-actions button{width:100%;margin:0;min-height:44px;padding:7px 5px;font-size:13px;font-weight:600}
 .playlist-analysis-dialog .analysis-actions .analysis-cancel{background:transparent;color:#dedede}
-@media(max-width:350px){.discovery-deck .recommendation-count{gap:3px}.discovery-deck .recommendation-count .count-circle,.discovery-deck .recommendation-count .analyze-mode{width:52px;flex-basis:52px}.project-discovery-actions button{padding:8px 5px;gap:4px}}
+@media(max-width:350px){.discovery-deck .recommendation-count{gap:3px}.discovery-deck .recommendation-count .count-circle,.discovery-deck .recommendation-count .analyze-mode{width:52px;flex-basis:52px}.project-discovery-actions button{font-size:14px}}
 /* Compact project workspace controls. */
 #songs{display:block;min-height:125px;height:125px;max-height:250px;resize:none;overflow-y:auto}
 #song-actions{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:8px;margin-top:10px}
@@ -219,7 +229,7 @@ h1,h2,h3{font-weight:700}
 .brand-bar #brand-home{color:#dedede;flex:0 1 200px;min-width:0;max-width:calc(100% - 54px)}
 .brand-lockup{display:block;width:100%;height:auto;max-height:48px;overflow:visible}
 .welcome-art{color:#dedede;width:160px;max-width:60%;height:auto}
-.discovery-deck .deck-generate{font-weight:700}
+.discovery-deck .deck-generate{font-weight:800}
 
 
 /* Public showcase: only affects the signed-out experience. */
@@ -1460,11 +1470,23 @@ function renderProject(initialMode=10) {
     deckStatus.textContent=modeDescription();promptPreview.hidden=mode==="analyze";refreshPrompt();
   };
   selectMode(initialMode==="analyze"&&linkedPlaylist?"analyze":[5,10,20].includes(initialMode)?initialMode:10);
-  const refine=element("button","",deck);refine.type="button";refine.className="refine-project-link";
+  const projectActions=element("div","",discovery);projectActions.className="project-discovery-actions";
+  const actionTile=(label,icon,cls="")=>{
+    const btn=element("button","",projectActions);btn.type="button";btn.className="secondary"+(cls?" "+cls:"");
+    const mark=element("span","",btn);mark.className="project-action-icon";mark.setAttribute("aria-hidden","true");mark.innerHTML=icon;
+    element("span",label,btn);return btn;
+  };
+  const refine=actionTile("Refine",'<svg class="crated-refine-symbol" viewBox="-8 0 116 100" aria-hidden="true" focusable="false"><path d="M42 6L60 25H49V51H66V40L86 58L66 76V65H49V88H35V65H7V51H35V25H24Z" fill="currentColor" transform="translate(50 47) skewX(-23) translate(-50 -47)"/></svg>',"refine-project-link");
   refine.setAttribute("aria-label","Refine recommendations (native AI preview)");
-  refine.innerHTML='<svg class="crated-refine-symbol" viewBox="-8 0 116 100" aria-hidden="true" focusable="false"><path d="M42 6L60 25H49V51H66V40L86 58L66 76V65H49V88H35V65H7V51H35V25H24Z" fill="currentColor" transform="translate(50 47) skewX(-23) translate(-50 -47)"/></svg>';
-  element("span","Refine",refine);
   refine.onclick=()=>{if(!generate.disabled&&!batchActive)openRefinePage(p,selectedMode);};
+  const historyButton=actionTile("History",'<span class="project-history-icon"><b></b><em></em><i></i></span>');
+  historyButton.setAttribute("aria-label","Recommendation history");historyButton.setAttribute("aria-controls","unique-history");historyButton.setAttribute("aria-expanded",String(expanded.has("unique-history")));
+  historyButton.onclick=()=>{const details=$("unique-history");if(!details)return;details.open=!details.open;historyButton.setAttribute("aria-expanded",String(details.open));};
+  const playlistAction=actionTile(linkedPlaylist?"Spotify tracks":"Create Spotify playlist",'<svg viewBox="0 0 160 160" aria-hidden="true" focusable="false"><use href="#home-playlist-mark"/></svg>');
+  playlistAction.onclick=()=>linkedPlaylist?openPlaylistTracks(p):openCreatePlaylist(p);
+  const stats=actionTile("Stats",'<span class="project-stats-icon"><b></b><b></b><b></b><em></em></span>');
+  stats.setAttribute("aria-label","Stats (coming soon)");
+  stats.onclick=()=>{if(!batchActive&&!generate.disabled)notice("Stats are coming soon.",true);};
   // Fixed-duration branded preview until the native AI integration is available.
   const DISCOVERY_PREVIEW_MS=2346;
   generate.onclick=async()=>{
@@ -1495,16 +1517,6 @@ function renderProject(initialMode=10) {
       }
     }
   };
-  const projectActions=element("div","",discovery);projectActions.className="project-discovery-actions";
-  const playlistAction=element("button","",projectActions);playlistAction.type="button";playlistAction.className="secondary";
-  playlistAction.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h13M4 10h13M4 14h7M16 19v-8l5-2v8M16 19a2 2 0 1 0-4 0 2 2 0 0 0 4 0M21 17a2 2 0 1 0-4 0 2 2 0 0 0 4 0"/></svg>';
-  element("span",linkedPlaylist?"Spotify playlist tracks":"Create Spotify playlist",playlistAction);
-  playlistAction.onclick=()=>linkedPlaylist?openPlaylistTracks(p):openCreatePlaylist(p);
-  const historyButton=element("button","",projectActions);historyButton.type="button";historyButton.className="secondary";
-  historyButton.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 1 2.6 6.4M3 4v8h8M12 8v5l3 2"/></svg>';
-  element("span","Recommendation history",historyButton);
-  historyButton.setAttribute("aria-controls","unique-history");historyButton.setAttribute("aria-expanded",String(expanded.has("unique-history")));
-  historyButton.onclick=()=>{const details=$("unique-history");if(!details)return;details.open=!details.open;historyButton.setAttribute("aria-expanded",String(details.open));};
   discovery.append(history);
   discovery.append(promptPreview);element("summary","View generated prompt",promptPreview);promptPreview.append(promptText);
 
