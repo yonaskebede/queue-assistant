@@ -36,62 +36,54 @@
   color: #dedede;
   overflow: visible;
 }
-/* Idle/reduced-motion: original completed logo. 2.4-second preview:
-   two bouncing pause bars, then a perimeter sweep, then the same bottom-up fill.
-   The ring is clipped to the 25-unit top/bottom margins and original 25-radius
-   outer body; all four inner corners are rounded with the same 12.5 radius. */
+/* Idle/reduced motion: unchanged original logo. 2346 ms:
+   864 ms staggered pause bounce, 690 ms counterclockwise wrap from
+   the right edge of the right pause bar, 600 ms bottom-up fill,
+   192 ms completed hold. All geometry stays at the original dimensions. */
 .brand-loader .loader-wrap { opacity: 0; }
 .brand-loader .loader-wrap-track { stroke-dasharray: 100 100; stroke-dashoffset: 100; }
-.brand-loader .loader-wrap-seam { opacity: 0; }
 .is-digging .brand-loader .loader-pause-left {
-  animation: crated-pause-left 2400ms ease-in-out both;
+  animation: crated-pause-left 2346ms ease-in-out both;
 }
 .is-digging .brand-loader .loader-pause-right {
-  animation: crated-pause-right 2400ms ease-in-out both;
+  animation: crated-pause-right 2346ms ease-in-out both;
 }
 .is-digging .brand-loader .loader-wrap {
-  animation: crated-wrap-visibility 2400ms linear both;
+  animation: crated-wrap-visibility 2346ms step-end both;
 }
 .is-digging .brand-loader .loader-wrap-track {
-  animation: crated-logo-wrap 2400ms linear both;
-}
-.is-digging .brand-loader .loader-wrap-seam {
-  animation: crated-wrap-seam 2400ms step-end both;
+  animation: crated-logo-wrap 2346ms linear both;
 }
 .is-digging .brand-loader .loader-fill-boundary {
-  animation: crated-logo-fill 2400ms ease-in-out both;
+  animation: crated-logo-fill 2346ms ease-in-out both;
 }
 @keyframes crated-pause-left {
-  0%, 16%, 32%, 100% { transform: translateY(0); }
-  8% { transform: translateY(-26px); }
-  24% { transform: translateY(-19px); }
+  0%, 16.368286%, 32.736573%, 100% { transform: translateY(0); }
+  8.184143% { transform: translateY(-26px); }
+  24.55243% { transform: translateY(-19px); }
 }
 @keyframes crated-pause-right {
-  0%, 4%, 20%, 36%, 100% { transform: translateY(0); }
-  12% { transform: translateY(-26px); }
-  28% { transform: translateY(-19px); }
+  0%, 4.092072%, 20.460358%, 36.828645%, 100% { transform: translateY(0); }
+  12.276215% { transform: translateY(-26px); }
+  28.644501% { transform: translateY(-19px); }
 }
 @keyframes crated-wrap-visibility {
-  0%, 35.9% { opacity: 0; }
-  36%, 100% { opacity: 1; }
+  0% { opacity: 0; }
+  36.828645% { opacity: 1; }
+  91.815857%, 100% { opacity: 0; }
 }
 @keyframes crated-logo-wrap {
-  0%, 36% { stroke-dashoffset: 100; }
-  72%, 100% { stroke-dashoffset: 0; }
-}
-@keyframes crated-wrap-seam {
-  0% { opacity: 1; }
-  72%, 100% { opacity: 0; }
+  0%, 36.828645% { stroke-dashoffset: 100; }
+  66.240409%, 100% { stroke-dashoffset: 0; }
 }
 @keyframes crated-logo-fill {
-  0%, 72% { transform: translateY(235px); }
-  92%, 100% { transform: translateY(0); }
+  0%, 66.240409% { transform: translateY(235px); }
+  91.815857%, 100% { transform: translateY(0); }
 }
 @media (prefers-reduced-motion: reduce) {
   .is-digging .brand-loader .loader-pause-left,
   .is-digging .brand-loader .loader-pause-right,
   .is-digging .brand-loader .loader-wrap,
   .is-digging .brand-loader .loader-wrap-track,
-  .is-digging .brand-loader .loader-wrap-seam,
   .is-digging .brand-loader .loader-fill-boundary { animation: none; }
 }
