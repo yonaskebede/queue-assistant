@@ -19,3 +19,51 @@ test("membership is current, not inferred from save history; unresolved legacy l
 test("snapshot aborts when account/crate changes",async()=>{let active=true;await assert.rejects(T.fetchSnapshot(async()=>{active=false;return {snapshot_id:"s"};},P,()=>active),/changed/);});
 test("integration preserves native AI preview and records saves only after confirmed Spotify POST",()=>{const s=fs.readFileSync(path.join(__dirname,"../index.html"),"utf8");assert.match(s,/recommendation-tracking\.js\?v=/);assert.match(s,/await api\("playlists\/"\+id\+"\/items","POST",\{uris:\[track\.uri\]\}\);\s*recordCrateActivity\(owner,project\.id,"playlist_saved"/);assert.match(s,/Pending native AI/);assert.match(s,/history-playlist-status/);assert.match(s,/snapshot\.complete/);});
 test("SQL is additive, owner-scoped, and has no public write grant",()=>{const sql=fs.readFileSync(path.join(__dirname,"../database/recommendation-events.sql"),"utf8");assert.match(sql,/ENABLE ROW LEVEL SECURITY/);assert.match(sql,/FOREIGN KEY \(user_id, project_id\) REFERENCES public\.projects\(user_id, id\)/);assert.match(sql,/GRANT SELECT, INSERT .* TO authenticated/);assert.match(sql,/WITH CHECK \(\(SELECT auth\.uid\(\)\) = user_id\)/);assert.doesNotMatch(sql,/DROP TABLE|ALTER TABLE public\.projects/i);});
+
+function retainedSnapshot(playlistId,tracks,complete=true){return {playlistId,tracks,complete};}
+test("retained recommendations drop from ten to zero without erasing historical saves",()=>{
+ const {store}=fixture();const ids=Array.from({length:10},(_,i)=>String(i).repeat(22));
+ for(const id of ids)store.record("crate","playlist_saved","Recommendation "+id[0],track(id),P);
+ let events=store.list("crate");
+ assert.equal(T.retainedCount(events,P,retainedSnapshot(P,ids.map(track))),10);
+ assert.equal(T.retainedCount(events,P,retainedSnapshot(P,ids.slice(1).map(track))),9);
+ store.record("crate","playlist_removed",null,track(ids[0]),P);
+ events=store.list("crate");
+ assert.equal(T.retainedCount(events,P,retainedSnapshot(P,[])),0);
+ assert.equal(T.savedCount(events,P),10);
+ assert.equal(events.length,11);
+});
+test("current membership governs acceptance including external removal and re-add, without counting queue or duplicate saves",()=>{
+ const {store}=fixture(),Q="q".repeat(22),C="c".repeat(22);
+ store.record("crate","playlist_saved","Song A",track(A),P);
+ store.record("crate","playlist_saved","Song A",track(A),P);
+ store.record("crate","queued","Song B",track(B));
+ store.record("crate","player_opened","Song B",track(B));
+ store.record("crate","playlist_saved","Song C",track(C),Q);
+ let events=store.list("crate");
+ assert.equal(T.retainedCount(events,P,retainedSnapshot(P,[track(A),track(A),track(B),track(C)])),1);
+ assert.equal(T.retainedCount(events,P,retainedSnapshot(P,[track(B),track(C)])),0);
+ assert.equal(T.retainedCount(events,P,retainedSnapshot(P,[track(A)])),1);
+ assert.equal(T.retainedCount(events,Q,retainedSnapshot(Q,[track(C)])),1);
+});
+test("relinked recordings are counted once when both saved aliases remain",()=>{
+ const {store}=fixture();
+ store.record("crate","playlist_saved","Song",track(A),P);
+ store.record("crate","playlist_saved","Song",track(B),P);
+ const t={...track(A),linked_from:track(B)};
+ assert.equal(T.retainedCount(store.list("crate"),P,retainedSnapshot(P,[t,t])),1);
+});
+test("retained count is unknown rather than zero for unavailable, wrong, or partial snapshots",()=>{
+ const {store}=fixture();store.record("crate","playlist_saved","Song",track(A),P);
+ const events=store.list("crate");
+ assert.equal(T.retainedCount(events,P,null),null);
+ assert.equal(T.retainedCount(events,P,retainedSnapshot("q".repeat(22),[track(A)])),null);
+ assert.equal(T.retainedCount(events,P,retainedSnapshot(P,[],false)),null);
+ assert.equal(T.retainedCount(events,"",retainedSnapshot(P,[])),null);
+});
+test("History UI uses the retained metric, not lifetime saves",()=>{
+ const s=fs.readFileSync(path.join(__dirname,"../index.html"),"utf8");
+ assert.match(s,/trackingLib\.retainedCount\(events,id,entry\?\.snapshot\)/);
+ assert.match(s,/Recommendations kept:/);
+ assert.doesNotMatch(s,/Confirmed Crated saves \(since tracking began\)/);
+});
