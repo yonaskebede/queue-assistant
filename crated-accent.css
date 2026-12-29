@@ -1,0 +1,25 @@
+/* Shared Crated accent: green is action/selection, white is content and identity. */
+:root{--crated-accent:#1db954;--crated-accent-hover:#36d56f;--crated-accent-ink:#131313}
+#welcome-login,#queue,.cta,.discover-action{background:var(--crated-accent);color:var(--crated-accent-ink)}
+#welcome-login:not(:disabled):hover,#queue:not(:disabled):hover,.cta:hover,.discover-action:not(:disabled):hover{background:var(--crated-accent-hover)}
+#welcome h1 .welcome-accent,.heading-kicker,.hero-icon,#welcome .feature-icon{color:var(--crated-accent)}
+#home .home-project-actions{gap:10px}
+#home #mood.home-project-launch{grid-column:1/-1;flex-direction:row;justify-content:center;gap:15px;min-height:68px;padding:11px 12px;background:var(--crated-accent);color:var(--crated-accent-ink);font-weight:800}
+#home #mood.home-project-launch:hover,#home #mood.home-project-launch:active{background:var(--crated-accent-hover)}
+#home #mood.home-project-launch svg{width:82px;height:44px;flex:none}
+#home #expand.home-project-launch,#home #uncrate.home-project-launch{min-height:96px;background:#303030}
+#home #expand.home-project-launch:hover,#home #uncrate.home-project-launch:hover{background:#383838}
+#home #expand svg,#home #uncrate svg{color:var(--crated-accent);max-height:62px}
+#home #uncrate svg{width:82px;height:64px;overflow:visible}
+#home .home-crates-heading .brand-mark-single,.discovery-deck .refine-project-link .crated-refine-symbol,#refine-heading .crated-refine-symbol{color:var(--crated-accent)}
+/* Preserve approved logo, stencil title, recommendation names/artist text and feedback colors. */
+.switcher button[aria-selected=true]{background:var(--crated-accent);color:var(--crated-accent-ink);font-weight:700}
+.feature-nav a[aria-current=page]{color:var(--crated-accent)}
+.discover-steps li[aria-current=step]{border-color:var(--crated-accent)}
+#welcome .showcase-card.uncrate-showcase{grid-column:1/-1}
+@media(max-width:767px){
+ #home #mood.home-project-launch{min-height:68px}
+ #home #mood.home-project-launch svg{width:62px;height:40px}
+ #home #expand.home-project-launch,#home #uncrate.home-project-launch{min-height:99px}
+ #home #expand svg,#home #uncrate svg{height:54px;width:76px}
+}

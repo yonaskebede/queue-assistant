@@ -295,6 +295,7 @@ body:has(#signed-in-app:not([hidden]) #home:not([hidden])){max-width:960px;paddi
  #home #crate-all{max-width:none}
 }
 </style>
+<link rel="stylesheet" href="crated-accent.css?v=20261229-2"><link rel="stylesheet" href="uncrate-preview.css?v=20261229-2">
 <script src="./config.js"></script>
 </head>
 <body>
@@ -310,7 +311,7 @@ body:has(#signed-in-app:not([hidden]) #home:not([hidden])){max-width:960px;paddi
 <section id="welcome" aria-label="About Crated">
  <div class="showcase-hero">
   <div class="welcome-art"><svg class="welcome-art-svg" viewBox="20 20 300 205" aria-hidden="true"><defs><mask id="welcome-cutouts" maskUnits="userSpaceOnUse" x="0" y="0" width="340" height="235"><g fill="white"><rect x="30" y="65" width="280" height="150" rx="25"/><path d="M125.692 30 h26 L83.776 190 H57.776 Z"/><path d="M203.692 30 h26 L151.164 215 H125.164 Z"/><path d="M281.692 30 h26 L229.164 215 H203.164 Z"/></g><g fill="black"><path d="M126.224 90 h52 l-42.447 100 h-52 Z"/><path d="M204.224 90 h52 l-42.447 100 h-52 Z"/></g></mask></defs><rect width="340" height="235" fill="currentColor" mask="url(#welcome-cutouts)"/></svg></div>
-  <h1>Good music is worth digging for.</h1>
+  <h1>Good music is <span class="welcome-accent">worth digging for.</span></h1>
   <p class="hero-copy">Discover new sounds. Build a collection that's uniquely yours.</p>
   <button id="welcome-login" disabled>Continue with Spotify</button>
   <p id="welcome-status" role="status">Checking account…</p>
@@ -322,6 +323,7 @@ body:has(#signed-in-app:not([hidden]) #home:not([hidden])){max-width:960px;paddi
    <a class="showcase-card" href="crates.html"><span class="feature-icon crates"><svg viewBox="24 72 232 163" aria-hidden="true" focusable="false" fill="currentColor" xmlns="http://www.w3.org/2000/svg"><defs><mask id="crates-cutouts" maskUnits="userSpaceOnUse" x="0" y="0" width="280" height="260"><rect x="35" y="116" width="210" height="108" rx="18" fill="white"/><g transform="translate(20 0)"><path d="M159.6435 129 h34 l-34.807 82 h-34 Z" transform="translate(-2 -36)" fill="white" stroke="white" stroke-width="26" stroke-linejoin="miter"/><path d="M94.6435 129 h34 l-34.807 82 h-34 Z" fill="black"/><path d="M159.6435 129 h34 l-34.807 82 h-34 Z" transform="translate(-2 -36)" fill="black"/></g></mask></defs><rect width="280" height="260" mask="url(#crates-cutouts)"/></svg></span><span><h3>Create crates</h3><p>Create dedicated spaces for your musical interests that evolve with your tastes.</p></span><span class="feature-arrow" aria-hidden="true">›</span></a>
    <a class="showcase-card" href="listen.html"><span class="feature-icon listen"><svg viewBox="0 35 238 165" aria-hidden="true" focusable="false" fill="currentColor" xmlns="http://www.w3.org/2000/svg"><path d="M52.5 110 L80.090862 45 H225.090862 L197.5 110 H172.5 L189.478992 70 H94.478992 L77.5 110 Z"/><path d="M37.5 120 h55 l-29.713236 70 h-55 Z M157.5 120 h55 l-29.713236 70 h-55 Z"/></svg></span><span><h3>Listen</h3><p>Listen to your discoveries without leaving your workspace.</p></span><span class="feature-arrow" aria-hidden="true">›</span></a>
    <a class="showcase-card" href="evolve.html"><span class="feature-icon evolve"><svg viewBox="-8 70 188 120" aria-hidden="true" focusable="false" fill="currentColor" xmlns="http://www.w3.org/2000/svg"><path d="M25.468488 120 h34 l-25.468488 60 h-34 Z"/><path d="M80.957984 100 h34 l-33.957983999999996 80 h-34 Z"/><path d="M136.44747999999998 80 h34 l-42.44748 100 h-34 Z"/></svg></span><span><h3>Evolve</h3><p>Steer your next discoveries and shape your recommendations with likes and dislikes.</p></span><span class="feature-arrow" aria-hidden="true">›</span></a>
+   <a class="showcase-card uncrate-showcase" href="uncrate.html"><span class="feature-icon uncrate"><svg viewBox="20 -35 300 260" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><defs><mask id="welcome-uncrate-cutouts" maskUnits="userSpaceOnUse" x="0" y="-40" width="340" height="270"><g fill="white"><rect x="30" y="65" width="280" height="150" rx="25"/><path d="M125.692 30 h26 L83.776 190 H57.776 Z M281.692 30 h26 L229.164 215 H203.164 Z"/></g><path d="M126.224 90 h130 l-42.447 100 h-130 Z" fill="black"/><path d="M226.613 -24 h26 L184.697 136 H158.697 Z" fill="white"/></mask></defs><rect x="0" y="-40" width="340" height="270" fill="currentColor" mask="url(#welcome-uncrate-cutouts)"/></svg></span><span><h3>Uncrate</h3><p>Find new homes for the music you already discovered. Preview the upcoming CratedAI workflow.</p></span><span class="feature-arrow" aria-hidden="true">›</span></a>
   </div>
  </div>
  <p class="showcase-footer">An independent music discovery project. Not affiliated with Spotify.</p>
@@ -343,6 +345,7 @@ body:has(#signed-in-app:not([hidden]) #home:not([hidden])){max-width:960px;paddi
   <div class="home-project-actions">
     <button id="mood" class="home-project-launch" type="button"><svg viewBox="-6 0 260 145" aria-hidden="true" focusable="false"><use href="#home-mood-mark"/></svg><span>Explore a mood</span></button>
     <button id="expand" class="home-project-launch" type="button"><svg viewBox="0 0 160 160" aria-hidden="true" focusable="false"><use href="#home-playlist-mark"/></svg><span>Expand a playlist</span></button>
+    <button id="uncrate" class="home-project-launch" type="button"><svg viewBox="20 -35 300 260" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><defs><mask id="home-uncrate-cutouts" maskUnits="userSpaceOnUse" x="0" y="-40" width="340" height="270"><g fill="white"><rect x="30" y="65" width="280" height="150" rx="25"/><path d="M125.692 30 h26 L83.776 190 H57.776 Z M281.692 30 h26 L229.164 215 H203.164 Z"/></g><path d="M126.224 90 h130 l-42.447 100 h-130 Z" fill="black"/><path d="M226.613 -24 h26 L184.697 136 H158.697 Z" fill="white"/></mask></defs><rect x="0" y="-40" width="340" height="270" fill="currentColor" mask="url(#home-uncrate-cutouts)"/></svg><span>Uncrate</span></button>
   </div>
   <div class="home-crates-heading"><h2><span class="brand-mark-single" aria-hidden="true"></span>Your crates</h2><button id="crate-search-open" type="button" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg>Search crates</button></div>
   <button id="crate-back" hidden>← Home</button><input id="crate-search" type="search" placeholder="Search crates" aria-label="Search crates" hidden><div id="project-list"></div><button id="crate-all" type="button" hidden>Load more</button>
@@ -360,6 +363,7 @@ body:has(#signed-in-app:not([hidden]) #home:not([hidden])){max-width:960px;paddi
 <p id="refine-status" class="refine-pending"><strong>Pending native AI.</strong> These are example axes, not an analysis of your crate. Adjustments do not change your recommendation prompt.</p>
 <button id="refine-back" type="button" class="secondary">← Back to project</button>
 </section>
+<section id="uncrate-page" aria-label="Uncrate" hidden><div id="uncrate-host"></div></section>
 <section id="playlist-browser" hidden><button id="playlist-back" class="secondary">← All projects</button><h2>Your Spotify playlists</h2><p id="playlist-status" role="status"></p><input id="playlist-search" type="search" placeholder="Search your playlists" aria-label="Search your playlists"><div id="spotify-playlist-list"></div><button id="playlist-more" class="secondary" hidden>Load more playlists</button><button id="playlist-refresh" class="secondary">Refresh playlists</button><button id="playlist-reconnect" class="secondary" hidden>Reconnect Spotify to grant playlist access</button><button id="playlist-manual" class="secondary">Enter playlist link manually</button></section>
 <section id="backup-page" hidden>
   <button id="backup-back" class="secondary">← All projects</button>
@@ -409,6 +413,7 @@ Loud Places — Jamie xx"></textarea>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.107.0/dist/umd/supabase.js"></script>
 <script src="refine-preview.js?v=20261229-1"></script>
+<script src="uncrate-preview.js?v=20261229-2"></script>
 <script>
 const clientId = window.CRATED_CONFIG.spotifyClientId;
 const redirect = window.CRATED_CONFIG.redirectUrl;
@@ -979,7 +984,7 @@ if(typeof ResizeObserver==="function"){
 let routeRestoring=false, pendingRoute=null, routeOwner=null, visibleRoute="";
 function readRoute(){
  const q=new URLSearchParams(location.search),id=q.get("project");
- return id?{page:["tracks","refine"].includes(q.get("view"))?q.get("view"):"project",id}:{page:["queue","playlists","backup","crates"].includes(q.get("view"))?q.get("view"):"home"};
+ return id?{page:["tracks","refine"].includes(q.get("view"))?q.get("view"):"project",id}:{page:["queue","playlists","backup","crates","uncrate"].includes(q.get("view"))?q.get("view"):"home"};
 }
 function routeUrl(route){
  const u=new URL(location.href);u.searchParams.delete("project");u.searchParams.delete("view");
@@ -1013,6 +1018,7 @@ function restoreRoute(route,final=false){
   else if(route.page==="crates")showHome(true);
   else if(route.page==="queue")openProject(null);
   else if(route.page==="playlists")browseSpotifyPlaylists();
+  else if(route.page==="uncrate")openUncratePage();
   else if(route.page==="backup")$("backup-open").click();
   else if(route.id)notice("Project unavailable in this account.");
  }finally{routeRestoring=false;}
@@ -1038,7 +1044,7 @@ function showHome(all=false) {
   closeListening();
   if (batchActive) return;
   closePlaylistTracks();
-  closeRefinePage();
+  closeRefinePage();closeUncratePage();
   activeProject = null;
   if(!all&&($("home").hidden||$("home").classList.contains("all-crates")))homeCrateLimit=HOME_CRATE_PAGE_SIZE;
   writeRoute({page:all?"crates":"home"});
@@ -1155,7 +1161,7 @@ function mergeProjects(current,incoming) {
   }
   return [...merged.values()];
 }
-$("backup-open").onclick=()=>{ if(batchActive)return;closeRefinePage();writeRoute({page:"backup"}); $("home").hidden=true; $("backup-page").hidden=false; notice(""); };
+$("backup-open").onclick=()=>{ if(batchActive)return;closeRefinePage();closeUncratePage();writeRoute({page:"backup"}); $("home").hidden=true; $("backup-page").hidden=false; notice(""); };
 $("backup-back").onclick=()=>{ notice(""); showHome(); };
 $("export-projects").onclick=()=>{
   if (!storageOK) { notice("Project storage unavailable."); return; }
@@ -1181,7 +1187,7 @@ $("backup-file").onchange=async()=>{
 };
 function openForm(kind, edit = false) {
   if (!storageOK) { notice("Project storage unavailable."); return; }
-  closeRefinePage();
+  closeRefinePage();closeUncratePage();
   $("playlist-browser").hidden=true;
   formKind = kind; editing = edit;
   const p = edit ? projects.find(x=>x.id===activeProject) : null;
@@ -1568,6 +1574,37 @@ function renderProject(initialMode=10) {
     }
   }
 }
+let uncrateView=null;
+function closeUncratePage(){
+ if(uncrateView){uncrateView.dispose();uncrateView=null;}
+ $("uncrate-page").hidden=true;
+ $("uncrate-host").replaceChildren();
+}
+function openUncratePage(){
+ if(batchActive||!accountId)return;
+ closeListening();closePlaylistTracks();closeRefinePage();closeUncratePage();
+ activeProject=null;
+ for(const id of ["home","workspace","project-form","playlist-browser","backup-page","account-panel"])$(id).hidden=true;
+ $("profile-toggle").setAttribute("aria-expanded","false");
+ $("uncrate-page").hidden=false;writeRoute({page:"uncrate"});
+ const owner=accountId;
+ if(window.CratedUncrate){
+   uncrateView=window.CratedUncrate.mount($("uncrate-host"),{
+     request:path=>{
+       if(owner!==accountId||$("uncrate-page").hidden)throw Error("Uncrate session closed");
+       // Only the module's playlist/track metadata GETs are permitted. No write endpoints.
+       if(!/^me\/playlists\?limit=50&offset=\d+$/.test(path)&&!/^search\?type=track&limit=10&q=.+$/.test(path))throw Error("Unsupported Uncrate request");
+       return api(path);
+     },
+     onExit:navigateHome
+   });
+ }else {
+   element("p","Uncrate preview unavailable. Reload to retry.",$("uncrate-host"));
+   panelButton($("uncrate-host"),"Back to home",navigateHome,true);
+ }
+ window.scrollTo(0,0);
+}
+$("uncrate").onclick=openUncratePage;
 let refineView=null;
 function currentDiscoveryMode(){
  const selected=$("project-context").querySelector('.recommendation-count button[aria-pressed="true"]');
@@ -1599,7 +1636,7 @@ $("refine-back").onclick=()=>{
 function openProject(id,initialMode=10) {
   if (batchActive) return;
   closeListening();
-  closePlaylistTracks();closeRefinePage();
+  closePlaylistTracks();closeRefinePage();closeUncratePage();
   if(activeProject!==id)$("project-history").replaceChildren();
   $("playlist-browser").hidden=true;$("backup-page").hidden=true;
   rememberCrate(id); activeProject = id; writeRoute(id?{page:"project",id}:{page:"queue"}); $("home").hidden = true; $("project-form").hidden = true; $("workspace").hidden = false;
@@ -1874,7 +1911,7 @@ async function loadSpotifyPlaylists(reset=false){
 }
 function browseSpotifyPlaylists(fromForm=false){
  if(batchActive)return;
- closeRefinePage();
+ closeRefinePage();closeUncratePage();
  if(!fromForm)writeRoute({page:"playlists"});
  playlistReturnForm=fromForm;
  playlistDraft=fromForm?{kind:formKind,editing,name:$("project-name").value,direction:$("project-direction").value,link:$("project-link").value}:null;
@@ -1935,7 +1972,7 @@ async function initializeCloud(){
  cloud=window.supabase.createClient(window.CRATED_CONFIG.supabaseUrl,window.CRATED_CONFIG.supabaseKey,{auth:{flowType:"pkce",detectSessionInUrl:false,storageKey:"queue-assistant.cloud-auth.v1"}});
  function showSession(session){
  $("welcome").hidden=!!session;$("signed-in-app").hidden=!session;$("profile-toggle").hidden=!session;$("account-panel").hidden=true;$("profile-toggle").setAttribute("aria-expanded","false");$("connection-alert").hidden=true;$("welcome-login").disabled=false;
- if(accountId!==(session?.user.id||null)){closeRefinePage();closePlaylistTracks();playlistGeneration++;playlistRows=[];playlistCacheOwner=null;playlistMore=true;playlistBusy=false;$("playlist-browser").hidden=true;$("spotify-playlist-list").replaceChildren();playlistDraft=null;}
+ if(accountId!==(session?.user.id||null)){closeUncratePage();closeRefinePage();closePlaylistTracks();playlistGeneration++;playlistRows=[];playlistCacheOwner=null;playlistMore=true;playlistBusy=false;$("playlist-browser").hidden=true;$("spotify-playlist-list").replaceChildren();playlistDraft=null;}
  const nextOwner=session?.user.id||null;
  const requested=readRoute(),previousOwner=routeOwner;
  accountId=nextOwner;
