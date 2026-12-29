@@ -1,0 +1,20 @@
+/* Shared branded graph: real pointer/keyboard interactions, example axes only. */
+.crated-refine-graph{box-sizing:border-box;width:100%;max-width:400px;margin:0 auto;color:#dedede}
+.crated-refine-header{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 6px}
+.crated-refine-header>div{min-width:0;overflow-wrap:anywhere}
+.crated-refine-header .crated-refine-kicker{display:block;color:#aaa;font-size:12px;line-height:1.4;margin-bottom:3px}
+.crated-refine-header strong{display:block;font-size:20px;font-weight:800;line-height:1.2}
+.crated-refine-header .crated-refine-reset{margin:0;width:auto;min-width:44px;min-height:44px;padding:8px 10px;background:transparent;border:0;border-radius:6px;color:#bdbdbd;font:500 14px Rubik,system-ui,sans-serif;cursor:pointer}
+.crated-refine-graph .crated-refine-map{display:block;width:100%;margin:0;padding:0;background:transparent;border:0;border-radius:6px;touch-action:none;cursor:grab;line-height:0;color:#dedede}
+.crated-refine-graph .crated-refine-map:active{cursor:grabbing}
+.crated-refine-graph .crated-refine-map svg{display:block;width:100%;height:auto;overflow:visible}
+.crated-refine-graph .crated-refine-summary{font-size:13px;line-height:1.4;color:#dedede;min-height:39px;margin:6px 0 0}
+.crated-refine-graph button:focus-visible,.refine-project-link:focus-visible{outline:2px solid #1db954;outline-offset:3px}
+.crated-refine-symbol{display:block;flex:none;width:29px;height:29px;color:currentColor}
+.evolve-switcher button{display:flex;align-items:center;justify-content:center;gap:6px;min-width:0}
+.evolve-switcher .crated-refine-symbol,.evolve-switcher .evolve-feedback-symbol{width:21px;height:21px;flex:none}
+.evolve-refine-demo{max-width:660px;margin:0 auto}
+.evolve-refine-demo .refine-graph-card{margin:12px 0 0;padding:14px;background:#171717;border:1px solid #383838;border-radius:12px}
+.evolve-refine-demo .refine-preview-note{font-size:12px;color:#aaa;text-align:center;margin:12px 0 0}
+.evolve-refine-demo .evolve-demo .examples{padding:12px}
+@media(max-width:400px){.evolve-refine-demo .refine-graph-card{padding:7px}.crated-refine-header strong{font-size:18px}}
