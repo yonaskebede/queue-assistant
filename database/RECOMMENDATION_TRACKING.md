@@ -12,7 +12,7 @@
 2. Resume the Crated UAT Supabase project, then apply the reviewed SQL through the environment-specific Supabase migration workflow. **Completed in UAT on Dec 29, 2026** (migration `20261229225157_recommendation_events`). Do not use production as a disposable test environment.
 3. Verify the table, constraints, SELECT/INSERT grants, and owner-only RLS with two different disposable UAT users, including attempted select and cross-owner insert; unauthenticated access must be denied. Confirm duplicate insert replay doesn't create duplicate events.
 4. Deploy the reviewed app branch in UAT. Run the checklist below; only promote after accepted UAT. Verify existing cloud sync and Spotify credentials are unchanged. Apply the reviewed additive migration separately in production before the owner merges the app PR.
-5. There is no backfill or alteration of existing user data. The reviewed additive schema is now installed in UAT only; production schema is unchanged.
+5. There is no backfill or alteration of existing user data. The reviewed additive schema is installed in UAT and, after owner approval, in production. Existing tables and records are unchanged.
 
 ## UAT checklist
 - [ ] Existing projects and all prior sessions/feedback load; Discover animation and 2×2 actions unchanged.
@@ -35,7 +35,14 @@ Revert the app PR through a new reviewed commit. Leave the additive ledger and i
 - Confirmed migration `20261229225157_recommendation_events` recorded; SELECT and INSERT granted to authenticated, UPDATE/DELETE denied, anonymous SELECT/INSERT denied, RLS enabled.
 - Transactional tests with two temporary UAT accounts passed: owner read/write, cross-owner read/insert denial, foreign-key ownership isolation, idempotent duplicate replay, required playlist ID, append-only grants, and anonymous read/write denial. Fixtures rolled back.
 - Advisors: no table security findings. Existing leaked-password-protection warning and unused-index notices (including the new, not-yet-used index) are nonblocking for this release; no auth setting changes made.
-- Existing local checks: 25/25 pass. GitLab MR !39 merged to UAT main at `549469ff35678f5dfe5ede633a519d3d7a6af72f` after reconciling previously approved shared app assets. [UAT pipeline #3261978000](https://gitlab.com/ykstudio-group/queue-assistant/-/pipelines/3261978000) passed, including 25/25 test results and Pages artifact publishing. UAT config.js and backend preserved. Signed-in Spotify acceptance is pending; track results in [UAT work item #36](https://gitlab.com/ykstudio-group/queue-assistant/-/work_items/36). Production has not been migrated.
+- Existing local checks: 25/25 pass. GitLab MR !39 merged to UAT main at `549469ff35678f5dfe5ede633a519d3d7a6af72f` after reconciling previously approved shared app assets. [UAT pipeline #3261978000](https://gitlab.com/ykstudio-group/queue-assistant/-/pipelines/3261978000) passed, including 25/25 test results and Pages artifact publishing. UAT config.js and backend preserved. Signed-in Spotify acceptance is pending; track results in [UAT work item #36](https://gitlab.com/ykstudio-group/queue-assistant/-/work_items/36). Production remained unmigrated at this initial UAT checkpoint.
 
 ## UAT feedback — count retained recommendations, not lifetime saves
 User found a confirmed save count did not decrease when a song was removed. The prior metric was intentional lifetime event history, but does not represent acceptance. The revised UI uses live playlist membership for only Crated-saved tracks. Existing ledger and database migration unchanged. Historical event count remains available internally; no additional schema change or backfill required.
+
+## Release approval and production readiness — Dec 29, 2026
+- User approved proceeding after the retained-count correction was deployed to UAT. This is owner acceptance; individual manual checklist outcomes were not independently observed.
+- UAT fix MR !40, merge commit `5b11675604f564c36e4601c995c73f5d740a9e15`, pipeline #3262088056 succeeded; 30/30 automated tests, including retained-count corrections.
+- Production migration `20261230000744_recommendation_events` applied after checking environment configuration, existing composite PK and absence of the ledger. Only new table/index/policies/grants added. Production counts unchanged before/after: 18 crates, 73 sessions, 286 recommendation rows; ledger starts empty.
+- Verified production RLS, owner-only SELECT/INSERT policies, authenticated SELECT/INSERT grants, denied authenticated UPDATE/DELETE and anonymous SELECT/INSERT, and PK/FK/check constraints. No table security findings in advisors; existing leaked-password-protection warning is unrelated and not changed. No disposable test writes in production.
+- PR #57 ready for owner merge; post-deployment production smoke checks pending. No historical save backfill.
