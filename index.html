@@ -308,6 +308,8 @@ body:has(#signed-in-app:not([hidden]) #home:not([hidden])){max-width:960px;paddi
  #home:not(.all-crates) #project-list .project-row.is-recent{margin-bottom:10px}
  #home #crate-all{max-width:none}
 }
+
+.history-playlist-sync{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.history-playlist-sync button{width:auto;min-width:0;padding:7px 12px;margin:0;flex:none}.recommendation-membership{font-size:12px;flex-basis:100%;color:#aaa}.recommendation-membership[hidden]{display:none}
 </style>
 <link rel="stylesheet" href="crated-accent.css?v=20261229-2"><link rel="stylesheet" href="uncrate-preview.css?v=20261229-3">
 <script src="./config.js"></script>
@@ -428,6 +430,7 @@ Loud Places — Jamie xx"></textarea>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.107.0/dist/umd/supabase.js"></script>
 <script src="refine-preview.js?v=20261229-1"></script>
 <script src="uncrate-preview.js?v=20261229-4"></script>
+<script src="recommendation-tracking.js?v=20261229-2"></script>
 <script>
 const clientId = window.CRATED_CONFIG.spotifyClientId;
 const redirect = window.CRATED_CONFIG.redirectUrl;
@@ -499,6 +502,7 @@ function connected() {
   $("connection").textContent = "Connected to Spotify";
   $("queue").disabled = batchActive;
   $("login").textContent = "Reconnect Spotify";
+  refreshHistoryOnReturn();
 }
 
 const normalize = s => s.toLowerCase()
@@ -722,7 +726,7 @@ async function addQueue() {
   const lines = [...new Set($("songs").value.split("\n").map(s => s.trim()).filter(Boolean))];
   if (!lines.length) { log("Paste your song list first."); return; }
   batchActive = true;
-  const sessionProject = activeProject;
+  const sessionProject = activeProject, sessionOwner=accountId;
   const expanded = retryMode; retryMode = false;
   $("home-back").disabled = true;
   $("project-context").hidden = true;
@@ -758,6 +762,7 @@ async function addQueue() {
       if (seen.has(r.track.uri)) r.state = "duplicate";
       else seen.add(r.track.uri);
     }
+    if(accountId!==sessionOwner)throw Error("Account changed.");
     const ready = rows.filter(r => r.state === "ready");
     if (ready.length && review.length && !(await confirmBatch(ready))) {
       for (const r of ready) r.state = "cancelled";
@@ -769,6 +774,7 @@ async function addQueue() {
         const r = ready[i];
         $("status").textContent = "Adding " + (i+1) + " of " + ready.length + "…";
         try {
+          if(accountId!==sessionOwner)throw Error("Account changed.");
           await api("me/player/queue?uri=" + encodeURIComponent(r.track.uri), "POST");
           r.state = "added";
         } catch (e) { r.state = "failed"; r.error = e.message; }
@@ -788,7 +794,10 @@ async function addQueue() {
     if (isUnresolved(r.state)) entry.className="unresolved";
     if (r.state==="failed") entry.className="failed";
   }
-  recordSession(sessionProject, rows);
+  if(accountId===sessionOwner){
+   for(const r of rows)if(r.track)recordCrateActivity(sessionOwner,sessionProject,r.state==="added"?"queued":"matched",r.line,r.track);
+   recordSession(sessionProject, rows);syncActivity();
+  }
   if (unresolved.length) {
     panelButton(panel,"Copy unresolved recommendations",()=>copyLines(unresolved.map(r=>r.line)),true);
     panelButton(panel,"Retry unresolved tracks",()=>startRetry(unresolved.map(r=>r.line)),true);
@@ -824,6 +833,60 @@ try {
   projects = saved;
 } catch (e) { storageOK = false; notice("Saved projects could not be read. Quick queue is still available."); }
 let projectOwner=null, syncChain=Promise.resolve(), cloudReady=false;
+const trackingLib=window.CratedTracking;
+const activity=trackingLib?.createStore({
+ storage:{getItem:key=>localStorage.getItem(key),setItem:(key,value)=>localStorage.setItem(key,value)},getOwner:()=>accountId,newId:()=>crypto.randomUUID(),
+ push:async(owner,rows)=>{if(owner!==accountId)throw Error("Account changed");checked(await cloud.from("recommendation_events").upsert(rows,{onConflict:"user_id,id",ignoreDuplicates:true}));},
+ pull:owner=>allRows("recommendation_events",owner,"id"),
+ onChange:()=>paintTracking()
+});
+let linkedSnapshot=null;
+function recordCrateActivity(owner,projectId,kind,line,track,playlist=null){
+ if(!activity||!owner||owner!==accountId||!projectId)return;
+ try{activity.record(projectId,kind,line,track,playlist);}catch{notice("Activity could not be saved locally.");}
+}
+function syncActivity(){if(cloudReady&&accountId&&activity)void activity.sync();}
+function snapshotKey(p){return accountId&&p&&playlistId(p.link)?[accountId,p.id,playlistId(p.link)].join("|"):null;}
+function invalidateLinkedSnapshot(){linkedSnapshot=null;paintTracking();}
+function refreshLinkedSnapshot(p,force=false){
+ const key=snapshotKey(p),owner=accountId,id=playlistId(p?.link);
+ if(!key||!trackingLib||!spotifyConnected)return Promise.resolve(null);
+ if(linkedSnapshot?.key!==key)linkedSnapshot={key,snapshot:null,status:"unknown",flight:null};
+ const entry=linkedSnapshot;
+ if(entry.flight)return entry.flight;
+ if(!force&&entry.snapshot&&Date.now()-entry.snapshot.checkedAt<60000)return Promise.resolve(entry.snapshot);
+ entry.snapshot=null;entry.status="refreshing";paintTracking();
+ const valid=()=>accountId===owner&&linkedSnapshot===entry&&projects.some(x=>x.id===p.id&&playlistId(x.link)===id);
+ entry.flight=trackingLib.fetchSnapshot(api,id,valid).then(snapshot=>{
+  if(!valid())return null;
+  entry.snapshot=snapshot;entry.status="synced";return snapshot;
+ }).catch(()=>{if(valid())entry.status="unavailable";return null;}).finally(()=>{if(valid()){entry.flight=null;paintTracking();}});
+ return entry.flight;
+}
+function paintTracking(){
+ const p=projects.find(x=>x.id===activeProject),status=$("history-activity-status"),sync=$("history-playlist-status");
+ if(!p||!status||status.dataset.project!==p.id||!activity||!trackingLib)return;
+ const events=activity.list(p.id),id=playlistId(p.link),entry=linkedSnapshot?.key===snapshotKey(p)?linkedSnapshot:null;
+ const state=activity.status();
+ const retained=trackingLib.retainedCount(events,id,entry?.snapshot);
+ const qualifier=state==="offline"?" · Cloud unavailable; count may be incomplete":state==="pending"?" · Activity awaiting cloud sync":state==="local-error"?" · Activity storage unavailable":state==="syncing"?" · Syncing activity…":state==="idle"?" · Activity not yet synced":"";
+ status.textContent=id?"Recommendations kept: "+(retained===null?(entry?.status==="refreshing"?"Checking…":"—"):retained)+(retained===null&&entry?.status!=="refreshing"?" · Refresh playlist to verify":"")+qualifier:"Link a Spotify playlist to check accepted recommendations."+qualifier;
+
+ if(sync)sync.textContent=entry?.status==="synced"?(entry.snapshot.total+" Spotify playlist items checked"+(entry.snapshot.complete?"":" · Some items unavailable")):entry?.status==="refreshing"?"Checking linked playlist…":entry?.status==="unavailable"?"Playlist check unavailable. Membership cannot be confirmed.":"Playlist not checked yet.";
+ for(const row of $("project-history").querySelectorAll("[data-recommendation-line]")){
+  const membership=trackingLib.membership(row.dataset.recommendationLine,events,entry?.snapshot);
+  const tag=row.querySelector(".recommendation-membership"),btn=row.querySelector(".playlist-save");
+  if(tag){tag.textContent=membership==="present"?"In Spotify playlist":membership==="absent"?"Not in Spotify playlist":"";tag.style.color=membership==="present"?"var(--brand-green, #1db954)":"";tag.hidden=membership==="unknown";}
+  if(btn&&!btn.disabled){btn.textContent=membership==="present"?"✓":"+";btn.title=membership==="present"?"Already in Spotify playlist":"Add to Spotify playlist";}
+ }
+}
+function refreshHistoryOnReturn(){
+ if(document.hidden||batchActive||$("workspace").hidden||!$("unique-history")?.open)return;
+ const p=projects.find(x=>x.id===activeProject);
+ if(p){void refreshLinkedSnapshot(p,true);syncActivity();}
+}
+window.addEventListener("focus",refreshHistoryOnReturn);
+document.addEventListener("visibilitychange",refreshHistoryOnReturn);
 const accountKey=owner=>projectKey+"."+owner;
 const pendingKey=owner=>accountKey(owner)+".pending";
 function syncStatus(s){$("sync-status").textContent=s;}
@@ -875,7 +938,7 @@ function enqueueSync(importLocal=false){
  const combined=mergeProjects(remaining,remote);
  localStorage.setItem(accountKey(owner),JSON.stringify(combined));
  localStorage.setItem(pendingKey(owner),JSON.stringify(remaining));
- projects=combined;cloudReady=true;
+ projects=combined;cloudReady=true;syncActivity();
  syncStatus(remaining.length?"Changes awaiting sync":"Cloud projects synced");
  if(pendingRoute&&!batchActive)restoreRoute(pendingRoute,true);
  else if(!$("home").hidden&&!batchActive)showHome($("home").classList.contains("all-crates"));
@@ -886,7 +949,7 @@ function enqueueSync(importLocal=false){
 }
 function switchProjectAccount(owner){
  if(projectOwner===owner)return;
- projectOwner=owner;cloudReady=false;homeCrateLimit=HOME_CRATE_PAGE_SIZE;
+ projectOwner=owner;cloudReady=false;homeCrateLimit=HOME_CRATE_PAGE_SIZE;linkedSnapshot=null;activity?.reset();
  projects=readArray(owner?accountKey(owner):projectKey);
  $("cloud-import").hidden=!owner||!readArray(projectKey).length;
  $("cloud-sync").hidden=!owner;
@@ -1323,7 +1386,7 @@ function openCreatePlaylist(p){
   busy=true;batchActive=true;for(const n of dialog.querySelectorAll("input,textarea,select,button"))n.disabled=true;
   let created=null,linked=false,added=0;
   try{
-   const tracks=[],skipped=[];
+   const tracks=[],skipped=[],trackLines=new Map();
    for(const [i,line] of selected.entries()){
     if(!valid())throw Error("Account or crate changed.");
     status.textContent="Finding track "+(i+1)+" of "+selected.length+"…";
@@ -1333,7 +1396,7 @@ function openCreatePlaylist(p){
     if(!t||!/^spotify:track:[A-Za-z0-9]{22}$/.test(t.uri||"")){skipped.push(line);continue;}
     if(!t.artists?.length)t=await api("tracks/"+t.uri.split(":")[2]);
     if(tracks.some(x=>["exact","recording"].includes(recordingDuplicate(x,t)))){skipped.push(line+" (duplicate)");continue;}
-    tracks.push(t);
+    tracks.push(t);trackLines.set(t.uri,line);
    }
    if(!valid())throw Error("Account or crate changed.");
    if(!confirm("Create "+(pub?"public":"private")+" playlist: "+title+"\\n\\n"+tracks.length+" tracks:\\n"+tracks.map(trackLabel).join("\\n")+(skipped.length?"\\n\\nNot included:\\n"+skipped.join("\\n"):""))){status.textContent="Creation cancelled. Nothing was changed.";return;}
@@ -1349,6 +1412,8 @@ function openCreatePlaylist(p){
     const uris=tracks.slice(i,i+100).map(t=>t.uri);
     status.textContent="Adding tracks…";
     await api("playlists/"+created.id+"/items","POST",{uris});added+=uris.length;
+    for(const t of tracks.slice(i,i+100))recordCrateActivity(owner,p.id,"playlist_saved",trackLines.get(t.uri),t,created.id);
+    invalidateLinkedSnapshot();syncActivity();
    }
    dialog.close();dialog.remove();renderProject();notice("Spotify playlist created and linked · "+added+" tracks added"+(skipped.length?" · "+skipped.length+" skipped":"")+".",true);
   }catch(e){
@@ -1385,7 +1450,7 @@ async function listenRecommendation(p,line,button){
   track=await findTrack(line);
   if(!valid())return;
   if(track?.choices||!track)track=await chooseTrack(line,track?.choices||[],"Choose track to listen to",true);
-  if(valid()&&track)showListening(track);
+  if(valid()&&track){showListening(track);recordCrateActivity(owner,p.id,"player_opened",line,track);syncActivity();}
  }catch(e){if(valid())notice(e.status===429?"Spotify request limit reached. Try again later.":"Could not find a playable track. Try again.");}
  finally{batchActive=false;button.disabled=false;}
 }
@@ -1559,8 +1624,14 @@ function renderProject(initialMode=10) {
   const sessions=[...p.sessions].sort((a,b)=>new Date(b.date)-new Date(a.date)).map(session=>({...session,rows:session.rows.filter(row=>!row.state.startsWith("feedback ")&&!["dismissed","restored"].includes(row.state))})).filter(session=>session.rows.length);
   const details=element("details","",history);details.id="unique-history";details.open=expanded.has(details.id);
   element("summary","Recommendation history",details).hidden=true;
-  details.addEventListener("toggle",()=>historyButton.setAttribute("aria-expanded",String(details.open)));
+  details.addEventListener("toggle",()=>{historyButton.setAttribute("aria-expanded",String(details.open));if(details.open){void refreshLinkedSnapshot(p,true);syncActivity();}});
   element("p",library.length+" unique songs · "+sessions.length+" sessions · "+library.filter(r=>r.feedback==="liked").length+" liked · "+library.filter(r=>r.feedback==="disliked").length+" not for me",details);
+  const activityStatus=element("p","",details);activityStatus.id="history-activity-status";activityStatus.dataset.project=p.id;activityStatus.setAttribute("role","status");
+  if(linkedPlaylist){
+   const syncInfo=element("div","",details);syncInfo.className="history-playlist-sync";
+   const syncLabel=element("small","",syncInfo);syncLabel.id="history-playlist-status";syncLabel.setAttribute("role","status");
+   const refresh=element("button","Refresh",syncInfo);refresh.type="button";refresh.className="secondary";refresh.onclick=async()=>{if(batchActive)return;refresh.disabled=true;try{await refreshLinkedSnapshot(p,true);syncActivity();}finally{refresh.disabled=false;}};
+  }
   const ul=element("ul","",details);
   for(const session of sessions)for(const row of session.rows){
     const k=key(row.line);if(seen.has(k)||!latest.has(k))continue;seen.add(k);
@@ -1581,10 +1652,14 @@ function renderProject(initialMode=10) {
         btn.onclick=()=>setMusicalFeedback(item.line,item.feedback===value?"unrated":value);
       }
       if(playlistId(p.link)){
+       li.dataset.recommendationLine=item.line;
+       const membership=element("small","",li);membership.className="recommendation-membership";membership.hidden=true;
        const save=element("button","+",controls);save.type="button";save.className="feedback-button playlist-save";save.title="Add to Spotify playlist";save.setAttribute("aria-label","Add "+item.line+" to Spotify playlist");
        save.onclick=()=>saveRecommendationToPlaylist(p,item.line,save);
       }
   }
+  paintTracking();
+  if(details.open)void refreshLinkedSnapshot(p);
   if(!library.length)element("p","Paste recommendations to record your first session.",details);
   if(library.length)panelButton(details,"Copy previous recommendations",()=>copyLines(displayedLines),true);
   if(sessions.length){
@@ -1665,6 +1740,7 @@ function openProject(id,initialMode=10) {
   $("playlist-browser").hidden=true;$("backup-page").hidden=true;
   rememberCrate(id); activeProject = id; writeRoute(id?{page:"project",id}:{page:"queue"}); $("home").hidden = true; $("project-form").hidden = true; $("workspace").hidden = false;
   renderProject(initialMode);
+  const crate=projects.find(p=>p.id===id);if(crate&&$("unique-history")?.open)void refreshLinkedSnapshot(crate,true);
   resizeSongs();
 }
 function recordSession(id, rows) {
@@ -1700,25 +1776,23 @@ async function saveRecommendationToPlaylist(project,line,button){
   if(!track){status.textContent="No track selected.";return;}
   if(!/^spotify:track:[A-Za-z0-9]{22}$/.test(track.uri))throw Error("Invalid Spotify track.");
   if(!track.artists?.length){track=await api("tracks/"+track.uri.split(":")[2]);if(!valid())return;}
+  recordCrateActivity(owner,project.id,"matched",line,track);syncActivity();
   if(!confirm("Add "+trackLabel(track)+" to the linked Spotify playlist for "+project.name+"?")){status.textContent="Cancelled.";return;}
   status.textContent="Checking playlist for duplicates…";
-  let offset=0,more=true,possible=null;
-  while(more){
-   const page=await api("playlists/"+id+"/items?limit=50&offset="+offset);
-   if(!valid())return;
-   const rows=page.items;if(!Array.isArray(rows))throw Error("Could not verify playlist contents.");
-   for(const row of rows){
-    const t=playlistItem(row),match=recordingDuplicate(track,t);
-    if(match==="exact"||match==="recording"){button.textContent="✓";status.textContent=match==="exact"?"Already in playlist.":"Same recording already in playlist: "+trackLabel(t);return;}
-    if(match==="possible"&&!possible)possible=t;
-   }
-   if(page.next&&!rows.length)throw Error("Incomplete playlist response.");
-   offset+=rows.length;more=!!page.next;
+  const snapshot=await refreshLinkedSnapshot(project,true);
+  if(!valid())return;
+  if(!snapshot||!snapshot.complete){status.textContent="Could not verify the full Spotify playlist. Refresh and retry before adding.";return;}
+  let possible=null;
+  for(const t of snapshot.tracks){
+   const match=recordingDuplicate(track,t);
+   if(match==="exact"||match==="recording"){button.textContent="✓";status.textContent=match==="exact"?"Already in playlist.":"Same recording already in playlist: "+trackLabel(t);return;}
+   if(match==="possible"&&!possible)possible=t;
   }
   if(!valid())return;
   if(possible&&!confirm("Possible duplicate already in playlist:\n"+trackLabel(possible)+"\n"+(possible.album?.name||"")+"\n\nAdd this alternate version anyway?")){status.textContent="Possible duplicate — not added.";return;}
   status.textContent="Saving to Spotify…";
   await api("playlists/"+id+"/items","POST",{uris:[track.uri]});
+  recordCrateActivity(owner,project.id,"playlist_saved",line,track,id);invalidateLinkedSnapshot();syncActivity();
   if(!valid())return;
   button.textContent="✓";status.textContent="Saved to Spotify playlist.";
  }catch(e){
@@ -1726,6 +1800,7 @@ async function saveRecommendationToPlaylist(project,line,button){
  }finally{
   playlistSaveBusy=false;batchActive=false;button.disabled=false;if(button.textContent!=="✓")button.textContent="+";
   queue.disabled=!spotifyConnected;login.disabled=false;back.disabled=false;
+  if(valid()&&linkedSnapshot?.key!==snapshotKey(project))void refreshLinkedSnapshot(project,true);
  }
 }
 let trackView=null,trackGeneration=0;
@@ -1781,7 +1856,7 @@ async function removePlaylistTrack(v,t,button){
  let removed=false;
  try{
   await api("playlists/"+v.id+"/items","DELETE",{items:[{uri:t.uri}]});
-  removed=true;
+  removed=true;recordCrateActivity(owner,v.project,"playlist_removed",null,t,v.id);invalidateLinkedSnapshot();syncActivity();
  }catch(e){
   if(trackView===v&&accountId===owner)$("tracks-status").textContent=e.status===403?"Spotify does not permit editing this playlist.":e.status===429?"Spotify request limit reached. Try again later.":"Removal could not be confirmed. Refresh before retrying.";
  }finally{
